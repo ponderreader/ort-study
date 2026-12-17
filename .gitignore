@@ -1,0 +1,7 @@
+book.json
+sheet.*
+*.jpg
+*.jpeg
+*.png
+*.heic
+.env*
