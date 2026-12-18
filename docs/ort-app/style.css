@@ -213,3 +213,21 @@ audio{max-width:100%;height:40px}
   .book-title{font-size:19px}
 }
 @media print{.top,.nav{display:none}}
+/* 유창하게 읽기 결과 카드 (발음 정확도 + 억양 / 교정 / 연음) */
+.fl-card{padding:16px 18px}
+.fl-acc{display:flex;align-items:baseline;gap:10px}
+.fl-acc-label{font-size:18px;font-weight:600}
+.fl-acc-num{font-size:34px;font-weight:600;line-height:1.1}
+.fl-into{margin-top:10px;font-size:17px;line-height:1.6}
+.fl-sub{font-size:14px;font-weight:600;color:var(--mute);margin-bottom:4px}
+.fl-fix{margin-top:12px;padding-top:10px;border-top:1px dashed rgba(0,0,0,.15)}
+.fl-fix ul{list-style:none;margin:0;padding:0}
+.fl-fix li{font-size:22px;line-height:1.7}
+.fl-fix .arrow{color:var(--mute)}
+.fl-fix .heard{color:var(--berry);font-weight:600}
+.fl-fix .miss{color:var(--berry);font-size:17px;font-weight:600}
+.fl-allok{margin-top:10px;font-size:17px}
+.fl-link{margin-top:12px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.7)}
+.fl-link-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:3px 0}
+.fl-link-w{font-size:20px;font-weight:600}
+.fl-link-h{font-size:15px}

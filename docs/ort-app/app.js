@@ -223,11 +223,16 @@ async function startCapture({ onInterim, lang, alternatives = 1, target, hint } 
 
   // 소리 크기(RMS)를 20ms마다 적어 둔다 → 쉼·강세 추정에 쓴다
   const AC = window.AudioContext || window.webkitAudioContext;
-  let ac = null, iv = 0; const frames = [];
+  let ac = null, iv = 0; const frames = [], pitches = [];
   if (AC) {
+    // 20ms마다 소리 크기(RMS)와 음높이(Hz, 자기상관; 무성음·조용하면 0) → 쉼·강세·억양 분석
     ac = new AC(); const src = ac.createMediaStreamSource(stream); const an = ac.createAnalyser();
-    an.fftSize = 1024; src.connect(an); const buf = new Float32Array(an.fftSize);
-    iv = setInterval(() => { an.getFloatTimeDomainData(buf); let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i]; frames.push(Math.sqrt(s / buf.length)); frameTimes.push(performance.now() - t0); }, 20);
+    an.fftSize = 2048; src.connect(an); const buf = new Float32Array(an.fftSize); const sr = ac.sampleRate;
+    iv = setInterval(() => {
+      an.getFloatTimeDomainData(buf); let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
+      const rms = Math.sqrt(s / buf.length);
+      frames.push(rms); pitches.push(rms > 0.006 ? pitchOf(buf, sr) : 0); frameTimes.push(performance.now() - t0);
+    }, 20);
   }
   const frameTimes = [], events = []; // events: 음성 인식 결과가 들어온 시각과 그때까지의 글 → 단어별 시각 추정
 
@@ -295,7 +300,7 @@ async function startCapture({ onInterim, lang, alternatives = 1, target, hint } 
         try { transcript = await cloudTranscribe(blob, hint != null ? hint : target); stt = 'cloud'; evs = []; }
         catch (e) { sttError = e && e.name === 'AbortError' ? 'timeout' : String(e && e.message || e); }
       }
-      cap.result = { blob, transcript, stt, sttError, alternatives: finals, lang: lang || Voice.accent, frames, frameTimes, events: evs, browserTranscript: finalText(), duration };
+      cap.result = { blob, transcript, stt, sttError, alternatives: finals, lang: lang || Voice.accent, frames, pitches, frameTimes, events: evs, browserTranscript: finalText(), duration };
       return cap.result;
     },
   };
@@ -933,6 +938,99 @@ function wordEndTimes(heard, events, vm) {
   }
   return out.map(t => Math.min(vm.end, Math.max(vm.onset, t)));
 }
+// 음높이(Hz): 2배로 줄인 신호의 정규화 자기상관. 70~500Hz(어른·아이 목소리), 또렷한 주기가 없으면 0
+function pitchOf(buf, sr) {
+  const n = buf.length >> 1, x = new Float32Array(n);
+  for (let i = 0; i < n; i++) x[i] = (buf[2 * i] + buf[2 * i + 1]) * 0.5;
+  const fs = sr / 2, minL = Math.max(2, Math.floor(fs / 500)), maxL = Math.min(Math.floor(n / 2), Math.ceil(fs / 70));
+  const pre = new Float32Array(n + 1); for (let i = 0; i < n; i++) pre[i + 1] = pre[i] + x[i] * x[i];
+  if (pre[n] < 1e-6) return 0;
+  const r = new Float32Array(maxL + 2); let best = 0;
+  for (let L = minL; L <= maxL + 1; L++) {
+    let s = 0; const m = n - L; for (let i = 0; i < m; i++) s += x[i] * x[i + L];
+    r[L] = s / (Math.sqrt(pre[m] * (pre[n] - pre[L])) || 1); if (L <= maxL && r[L] > best) best = r[L];
+  }
+  if (best < 0.55) return 0;
+  // 가장 높은 봉우리의 90%에 닿는 첫 봉우리 (한 옥타브 낮게 잘못 잡는 것 방지) + 포물선 보간
+  for (let L = minL + 1; L <= maxL; L++) if (r[L] >= best * 0.9 && r[L] >= r[L - 1] && r[L] >= r[L + 1]) {
+    const a = r[L - 1], b = r[L], c = r[L + 1], den = a - 2 * b + c, d = den ? (a - c) / (2 * den) : 0;
+    return fs / (L + (Math.abs(d) < 1 ? d : 0));
+  }
+  return 0;
+}
+// 의문문 종류: Yes/No 질문(조동사·be동사로 시작)은 끝을 올리고, 의문사 질문·평서문은 끝을 내린다
+const AUX_Q = new Set(['is', 'are', 'am', 'was', 'were', 'do', 'does', 'did', 'can', 'could', 'will', 'would', 'shall', 'should', 'may', 'might', 'have', 'has', 'had', 'must', "isn't", "aren't", "don't", "doesn't", "didn't", "can't", "won't"]);
+function sentenceKind(text) {
+  const t = clean(text).trim();
+  if (!/\?["')\]]*$/.test(t)) return 'statement';
+  const first = (t.replace(/^["'(\s]+/, '').match(/^[A-Za-z']+/) || [''])[0].toLowerCase();
+  return AUX_Q.has(first) ? 'yesno' : 'wh';
+}
+// 문장 끝 억양 + 내용어 강세 → 쉬운 말 1~2줄. tokens 안의 문장마다 마지막 단어의 음높이 흐름을 본다
+function intonationOf(tokens, tokOf, heardOf, ends, vm, pitches) {
+  if (!ends || !vm || !pitches || pitches.length !== vm.frames.length) return null;
+  const voiced = []; for (let i = 0; i < pitches.length; i++) if (pitches[i] > 0) voiced.push(pitches[i]);
+  if (voiced.length < 8) return null;
+  const sorted = [...voiced].sort((a, b) => a - b), med = sorted[Math.floor(sorted.length / 2)];
+  const st = f => 12 * Math.log2(f / med); // 반음 단위
+  const spanP = (s, e) => { const o = []; for (let i = 0; i < vm.ft.length; i++) if (vm.ft[i] >= s && vm.ft[i] <= e && pitches[i] > 0) o.push(st(pitches[i])); return o; };
+  const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+  const firstW = [], lastW = []; tokOf.forEach((ti, wi) => { if (firstW[ti] == null) firstW[ti] = wi; lastW[ti] = wi; });
+  const items = []; let s0 = 0;
+  tokens.forEach((t, i) => {
+    if (!(/[.!?]["')\]]*$/.test(t.text) || i === tokens.length - 1)) return;
+    const s1 = i, text = tokens.slice(s0, s1 + 1).map(x => x.text).join(' '); const kind = sentenceKind(text);
+    const word = t.text.replace(/[^A-Za-z'-]/g, '');
+    const k = lastW[s1] != null ? heardOf[lastW[s1]] : null, k0 = firstW[s0] != null ? heardOf[firstW[s0]] : null;
+    s0 = i + 1;
+    if (k == null || k0 == null || k < k0) { items.push({ ti: s1, kind, word, got: null }); return; }
+    const ws = k ? ends[k - 1] : vm.onset, we = ends[k], bs = k0 ? ends[k0 - 1] : vm.onset;
+    const last = spanP(ws, we + 40), body = spanP(bs, ws);
+    if (last.length < 3) { items.push({ ti: s1, kind, word, got: null }); return; }
+    const third = Math.max(1, Math.floor(last.length / 3));
+    const slope = mean(last.slice(-third)) - mean(last.slice(0, third));
+    const level = body.length >= 3 ? mean(last.slice(-third)) - mean(body) : slope;
+    const score = slope * 0.6 + level * 0.4;
+    items.push({ ti: s1, kind, word, got: score <= -0.8 ? 'fall' : score >= 0.8 ? 'rise' : 'flat' });
+  });
+  return { items, st, spanP };
+}
+// 연음(Linking) 포인트: 자음으로 끝나는 단어 + 모음으로 시작하는 단어(went‿on, look‿at, in‿a), 같은·비슷한 자음 겹침(went‿to)
+// 표기는 영어로만: went‿on (wen-ton)
+const LINK_BAD = /^(tit|shit|piss|fart|dick|cock|ass|arse|cum|fag|sex|poo|pee|bum|nig|crap|hell|damn|kill)/;
+const LINK_SIMILAR = [['t', 'd'], ['p', 'b'], ['k', 'g', 'c'], ['f', 'v']];
+function finalCons(w) {
+  if (!w || /[aiouyw]$/.test(w) || /gh$/.test(w)) return null;
+  let base = w;
+  if (/e$/.test(w)) { if (w.length <= 3 && w !== 'are' || w === 'one' || !/[^aeiou]e$/.test(w)) return null; base = w.slice(0, -1); } // 끝의 묵음 e (horse → hors)
+  const dg = (base.match(/(ck|sh|ch|th|ng|ph)$/) || [])[0];
+  if (dg) return { base, cons: dg, move: dg === 'ck' ? 'k' : null, cut: dg.length };
+  if (/x$/.test(base)) return { base, cons: 'x', move: null, cut: 1 };
+  const c = base.slice(-1); if (!/[b-df-hj-np-tv-z]/.test(c)) return null;
+  const dbl = base.length > 2 && base.slice(-2) === c + c;
+  return { base, cons: c, move: /.ed$/.test(base) ? null : c, cut: dbl ? 2 : 1 }; // looked‿at 은 힌트 없이
+}
+const startsVowelSound = w => /^(hour|honest|hono)/.test(w) || (/^[aeio]/.test(w) && !/^(one|once|eu)/.test(w)) || (/^u/.test(w) && !/^(us[eiu]|uni|uk|ur[ae])/.test(w));
+function linkingPoints(tokens) {
+  const out = [];
+  for (let i = 0; i < tokens.length - 1 && out.length < 6; i++) {
+    if (/[.,!?;:]["')\]]*$/.test(tokens[i].text)) continue; // 문장부호에서는 이어 읽지 않는다
+    const A = tokens[i].text.replace(/[^A-Za-z'-]/g, ''), B = tokens[i + 1].text.replace(/[^A-Za-z'-]/g, '');
+    if (!A || !B) continue;
+    const a = A.toLowerCase().split('-').pop().replace(/'s$/, 's'), b = B.toLowerCase().split('-')[0];
+    const f = finalCons(a); if (!f) continue;
+    if (startsVowelSound(b)) {
+      let hint = f.move ? `${a.slice(0, f.base.length - f.cut)}-${f.move}${b}` : '';
+      if (LINK_BAD.test(hint.split('-')[1] || '') || hint.length > 14) hint = ''; // 어색한 낱말이 되거나 너무 길면 ‿ 표시만
+      out.push({ a: A, b: B, kind: 'cv', hint });
+    } else {
+      const c0 = (b.match(/^(sh|ch|th)/) || [b[0]])[0];
+      const same = c0 === f.cons || LINK_SIMILAR.some(g => g.includes(c0) && g.includes(f.cons) && !(c0 === 'c' && /^c[eiy]/.test(b)));
+      if (same && /[b-df-hj-np-tv-z]/.test(c0)) out.push({ a: A, b: B, kind: 'cc', hint: `${a.slice(0, f.base.length - f.cut)}-${b}` });
+    }
+  }
+  return out;
+}
 // 낱말 길이 = 음절 수 어림 (모음 묶음 수, 끝의 묵음 e 빼기)
 function sylCount(w) {
   const s = w.toLowerCase().replace(/[^a-z]/g, '').replace(/(?:[^laeiouy]es|[^laeiouy]ed|[^laeiouy]e)$/, m => m[0]);
@@ -977,23 +1075,24 @@ function wordEndsFromAudio(heard, vm, prefer = new Set()) {
 function analyzeFluency(tokens, cap) {
   const tw = [], tokOf = [];
   tokens.forEach((t, ti) => words(t.text).forEach(w => { tw.push(w); tokOf.push(ti); }));
-  const heard = words(cap.transcript);
-  const { ops } = align(tw, heard, near);
+  // 붙여 쓴 인식 결과(seesaw ↔ see-saw)는 원문처럼 나눠 둔다
+  let heard = words(cap.transcript);
+  for (let i = 0; i < tw.length - 1; i++) { const j = tw[i] + tw[i + 1]; heard = heard.flatMap(w => (w === j ? [tw[i], tw[i + 1]] : [w])); }
+  // 엄격 판정: 영국·미국식 표기 차이(words가 같은 꼴로 바꿈)만 같게 보고, go↔went · book↔books · like↔likes 같은 어형 차이는 모두 오답
+  const { ops } = align(tw, heard);
   const tokState = tokens.map(() => ({ st: 'ok', heard: [], stress: null }));
   const heardOf = new Array(tw.length).fill(null);
-  let hj = 0, eq = 0, nearN = 0; const missing = [], wrong = [];
+  let hj = 0, eq = 0; const missing = [], wrong = [];
   for (const o of ops) {
     if (o.op === 'ins') { hj++; continue; }
     const ts = tokState[tokOf[o.ti]];
     if (o.op === 'del') { missing.push(o.t); ts.st = 'miss'; continue; }
     heardOf[o.ti] = hj;
-    if (o.op === 'eq') {
-      if (o.t === o.w) eq++;
-      else { nearN++; wrong.push([o.t, o.w, true]); if (ts.st === 'ok') ts.st = 'near'; ts.heard.push(o.w); }
-    } else { wrong.push([o.t, o.w, false]); if (ts.st !== 'miss') ts.st = 'wrong'; ts.heard.push(o.w); }
+    if (o.op === 'eq') eq++;
+    else { wrong.push([o.t, o.w, false]); if (ts.st !== 'miss') ts.st = 'wrong'; ts.heard.push(o.w); }
     hj++;
   }
-  const acc = tw.length ? Math.round(100 * (eq + nearN * 0.7) / tw.length) : 0;
+  const acc = tw.length ? Math.round(100 * eq / tw.length) : 0;
   const res = { acc, missing, wrong, heard: cap.transcript, tokState, gaps: tokens.map(() => null), rhythm: null, stress: null, method: null };
   const vm = voiceMap(cap.frames, cap.frameTimes);
   if (vm) {
@@ -1041,13 +1140,20 @@ function analyzeFluency(tokens, cap) {
     const plain = []; tokens.forEach((t, ti) => { if (t.bold) return; for (let wi = firstW[ti]; wi <= lastW[ti]; wi++) { const k = heardOf[wi]; if (k != null) plain.push(stat[k]); } });
     const ref = plain.length ? plain : stat;
     const mE = median(ref.map(x => x.mean)), mD = median(ref.map(x => x.dur));
+    // 억양(문장 끝 음높이 흐름) + 강세에 음높이도 더한다: 강세 단어는 보통 더 크고·길고·높다
+    const into = intonationOf(tokens, tokOf, heardOf, ends, vm, cap.pitches);
+    res.intonation = into ? into.items : null;
+    const pitchOfWord = k => { if (!into) return null; const s = k ? ends[k - 1] : vm.onset, p = into.spanP(s, Math.max(ends[k], s + 60)); return p.length >= 2 ? p.reduce((a, b) => a + b, 0) / p.length : null; };
+    // 음높이 기준 = 강세 없는 단어의 가운데값 (없으면 0 = 녹음 전체 가운데)
+    const plainPitch = () => { const v = []; tokens.forEach((t, ti) => { if (t.bold) return; for (let wi = firstW[ti]; wi <= lastW[ti]; wi++) { const k = heardOf[wi]; if (k != null) { const p = pitchOfWord(k); if (p != null) v.push(p); } } }); return v.length ? v.sort((a, b) => a - b)[Math.floor(v.length / 2)] : 0; };
+    const pRef = into ? plainPitch() : null;
     tokens.forEach((t, ti) => {
       if (!t.bold) return;
       const st = tokState[ti];
       if (st.st === 'miss' || st.st === 'wrong') { st.stress = 'miss'; return; }
-      let best = 0;
-      for (let wi = firstW[ti]; wi <= lastW[ti]; wi++) { const k = heardOf[wi]; if (k == null) continue; best = Math.max(best, stat[k].mean / mE, (stat[k].dur / mD) * 0.92); }
-      st.stress = best >= 1.08 ? 'clear' : 'weak';
+      let best = 0, up = -99;
+      for (let wi = firstW[ti]; wi <= lastW[ti]; wi++) { const k = heardOf[wi]; if (k == null) continue; best = Math.max(best, stat[k].mean / mE, (stat[k].dur / mD) * 0.92); const p = pitchOfWord(k); if (p != null && pRef != null) up = Math.max(up, p - pRef); }
+      st.stress = best >= 1.08 || up >= 1.5 ? 'clear' : 'weak';
     });
   } else {
     // 시각 정보가 없으면(음성 인식 미지원 등) 글자 수 비율로 위치를 추정한다
@@ -1098,35 +1204,54 @@ function fluencyMarkup(tokens, r) {
     return out;
   }).join(' ');
 }
+// 억양 피드백 1~2줄: ① 문장 끝 억양(평서문·의문사 질문 ↘, Yes/No 질문 ↗) ② 내용어(굵은 단어) 강세
+function intonationLines(r) {
+  const lines = [];
+  const q = w => `‘${w}’`;
+  const its = (r.intonation || []).filter(x => x.got);
+  if (its.length) {
+    const exp = x => (x.kind === 'yesno' ? 'rise' : 'fall');
+    const bad = its.filter(x => x.got !== exp(x));
+    if (!bad.length) {
+      const x = its[its.length - 1];
+      lines.push(x.kind === 'yesno' ? `↗ 질문 끝 ${q(x.word)}에서 목소리를 올려 읽어 자연스러웠어요.`
+        : x.kind === 'wh' ? `↘ 의문사(Where·What…) 질문의 끝 ${q(x.word)}를 자연스럽게 내려 읽었어요.`
+        : its.length > 1 ? `↘ ${its.length}문장 모두 끝을 자연스럽게 내려 읽었어요.` : `↘ 문장 끝 ${q(x.word)}에서 목소리를 자연스럽게 내려 읽었어요.`);
+    } else {
+      const x = bad[0];
+      lines.push(x.kind === 'yesno' ? `↗ ‘예/아니요’로 답하는 질문이에요. 끝 ${q(x.word)}에서 목소리를 살짝 올려 보세요.`
+        : x.kind === 'wh' ? `↘ 의문사(Where·What…) 질문은 끝을 내려 읽어요. ${q(x.word)}에서 목소리를 내려 보세요.`
+        : x.got === 'rise' ? `↘ 끝이 올라가서 질문처럼 들려요. 마침표 문장은 ${q(x.word)}에서 목소리를 내려 읽어요.`
+        : `↘ 마침표 문장은 끝을 내려 읽어요. ${q(x.word)}에서 목소리를 살짝 내려 보세요.`);
+    }
+  } else lines.push('녹음이 짧거나 작아서 문장 끝 억양은 재지 못했어요. 조금 더 크게 읽어 보세요.');
+  const s = r.stress;
+  if (s && s.total) {
+    if (!s.weak.length) lines.push(`★ 중요한 단어 ${s.strong.slice(0, 4).join(', ')}를 또렷하게 힘주어 읽었어요.`);
+    else lines.push(`★ ${s.weak.slice(0, 4).join(', ')}를 조금 더 크고 높게, 힘주어 읽어 보세요.`);
+  }
+  return lines.slice(0, 2);
+}
+// 결과 카드: ① 발음 정확도 + 억양 피드백 ② 틀리거나 빠뜨린 단어 교정(있을 때만) ③ 연음 포인트(있을 때만)
 function fluencyFeedback(tokens, r) {
-  const box = h('div', { class: 'fb ' + (r.acc >= 85 ? 'good' : r.acc >= 60 ? 'info' : 'bad') });
-  box.append(h('div', { class: 'fl-text', html: fluencyMarkup(tokens, r) }),
-    h('div', { class: 'legend' }, h('span', null, h('span', { class: 'w miss' }, '빠뜨림')), h('span', null, h('span', { class: 'w wrong' }, '다르게 들림')), h('span', null, h('span', { class: 'w near' }, '거의 맞음')),
-      h('span', null, h('span', { class: 'gap ok' }, '/ 0.3초'), ' 쉼'), h('span', null, h('span', { class: 'gap run' }, '이어 읽음')), h('span', null, h('span', { class: 'gap mid' }, '멈춤')),
-      h('span', null, h('span', { class: 'w clear' }, '강세 또렷')), h('span', null, h('span', { class: 'w weak' }, '강세 약함'))));
-  box.append(h('div', { style: 'margin-top:8px' }, h('b', null, `② 발음 정확도 ${r.acc}%`)), h('div', { class: 'meter' }, h('i', { style: `width:${r.acc}%` })));
-  if (r.missing.length) box.append(h('div', null, h('span', { class: 'ng' }, '빠뜨린 단어: '), r.missing.slice(0, 12).join(', ')));
-  const realWrong = r.wrong.filter(x => !x[2]);
-  if (realWrong.length) box.append(h('div', null, h('span', { class: 'ng' }, '다르게 들린 단어: '), realWrong.slice(0, 10).map(([t, w]) => `${t} → “${w}”`).join(', ')));
-  if (!r.missing.length && !realWrong.length) box.append(h('div', { class: 'ok' }, '✓ 모든 단어를 또렷하게 읽었어요!'));
-  const how = r.method === 'timestamps' ? '음성 인식 시각 + 소리 크기로 측정' : r.method === 'audio' ? '음성 인식 문장 + 녹음의 무음 구간으로 측정' : '소리 크기로 추정';
-  if (r.rhythm) {
-    const { expected, measured, matched, midPauses, runOn } = r.rhythm;
-    box.append(h('div', { style: 'margin-top:8px' }, h('b', null, `① 끊어 읽기 — 끊을 곳 ${expected}곳 중 ${matched}곳에서 쉬었어요`), h('span', { class: 'small mute' }, ` (${how}${measured < expected ? `, ${expected - measured}곳은 단어를 못 알아들어 측정 못 함` : ''})`)));
-    if (runOn.length) box.append(h('div', { class: 'small' }, '쉬지 않고 이어 읽은 곳: ', runOn.slice(0, 6).join(' · ')));
-    if (midPauses.length) box.append(h('div', { class: 'small' }, '의미 단위 중간에서 멈춘 곳: ', midPauses.slice(0, 6).join(' · ')));
-  } else box.append(h('div', { class: 'small mute', style: 'margin-top:8px' }, '① 끊어 읽기: 녹음 소리가 작거나 짧아서 측정하지 못했어요.'));
-  if (r.stress && r.stress.total) {
-    box.append(h('div', { style: 'margin-top:8px' }, h('b', null, `③ 강세 — 굵은 단어 ${r.stress.total}개 중 ${r.stress.strong.length}개를 또렷하게 읽었어요`)));
-    if (r.stress.weak.length) box.append(h('div', { class: 'small' }, '더 크고 길게 읽어 볼 단어: ', h('b', null, r.stress.weak.slice(0, 10).join(', '))));
-  }
-  if (r.speed) {
-    const s = r.speed, sec = ms => (ms / 1000).toFixed(1) + '초';
-    const word = { slow: '조금 느려요. 의미 단위(/)마다 한 번에 이어 읽어 봐요.', fast: '조금 빨라요. / 에서 쉬면서 또박또박 읽어 봐요.', good: '알맞은 빠르기예요!', short: '짧은 문장이라 빠르기는 참고만 해요.' }[s.verdict];
-    box.append(h('div', { style: 'margin-top:8px' }, h('b', null, `④ 읽기 속도 — 1분에 약 ${s.wpm}단어`), h('span', { class: 'small mute' }, ` (알맞은 빠르기 ${s.lo}~${s.hi})`)),
-      h('div', { class: 'small' }, word),
-      r.silence ? h('div', { class: 'small mute' }, `읽은 시간 ${sec(s.spanMs)} · 쉰 시간 합계 ${sec(r.silence.totalMs)} (${r.silence.count}번, 가장 길게 ${sec(r.silence.longestMs)})`) : null);
-  }
+  const box = h('div', { class: 'fb fl-card ' + (r.acc >= 85 ? 'good' : r.acc >= 60 ? 'info' : 'bad') });
+  box.append(
+    h('div', { class: 'fl-acc' }, h('span', { class: 'fl-acc-label' }, '발음 정확도'), h('span', { class: 'fl-acc-num' }, `${r.acc}%`)),
+    h('div', { class: 'meter' }, h('i', { style: `width:${r.acc}%` })),
+    h('div', { class: 'fl-into' }, ...intonationLines(r).map(t => h('div', null, t))));
+  const fixes = [];
+  tokens.forEach((t, i) => {
+    const s = r.tokState[i], w = t.text.replace(/^[^A-Za-z0-9]+|[^A-Za-z0-9]+$/g, '');
+    if (s.st === 'miss') fixes.push(h('li', null, h('b', null, w), h('span', { class: 'arrow' }, ' → '), h('span', { class: 'miss' }, '빠뜨렸어요')));
+    else if (s.st === 'wrong') fixes.push(h('li', null, h('b', null, w), h('span', { class: 'arrow' }, ' → '), h('span', { class: 'heard' }, `“${s.heard.join(' ')}”`)));
+  });
+  if (fixes.length) box.append(h('div', { class: 'fl-fix' }, h('div', { class: 'fl-sub' }, '틀리거나 빠뜨린 단어'), h('ul', null, ...fixes.slice(0, 12))));
+  else box.append(h('div', { class: 'ok fl-allok' }, '✓ 모든 단어를 정확하게 읽었어요!'));
+  const links = linkingPoints(tokens);
+  if (links.length) box.append(h('div', { class: 'fl-link' }, h('div', { class: 'fl-sub' }, '연음 포인트 — 이어서 읽어요'),
+    ...links.map(l => h('div', { class: 'fl-link-row' },
+      h('span', { class: 'en fl-link-w' }, `${l.a}‿${l.b}`), l.hint ? h('span', { class: 'en mute fl-link-h' }, `(${l.hint})`) : null,
+      h('button', { class: 'btn small sky', type: 'button', onclick: () => Voice.speak(`${l.a} ${l.b}`, { rate: Math.min(Voice.rate, 0.9) }) }, '▶ 듣기')))));
   return box;
 }
 // 문장별 문제점 → 복습(섹션 7)으로. 문제없이 읽은 문장은 '다시 해서 맞음' 처리
@@ -1135,20 +1260,21 @@ async function recordFluency(sents, sentOfTok, tokens, r) {
     const idx = tokens.map((t, i) => i).filter(i => sentOfTok[i] === si);
     const miss = idx.filter(i => r.tokState[i].st === 'miss').map(i => tokens[i].text);
     const wrongT = idx.filter(i => r.tokState[i].st === 'wrong').map(i => `${tokens[i].text}→${r.tokState[i].heard.join(' ')}`);
-    const run = idx.filter(i => i < tokens.length - 1 && sentOfTok[i + 1] === si && tokens[i].slash && r.gaps[i] != null && r.gaps[i] < 150).map(i => `${tokens[i].text} / ${tokens[i + 1].text}`);
-    const mid = idx.filter(i => i < tokens.length - 1 && sentOfTok[i + 1] === si && !tokens[i].slash && !tokens[i].end && r.gaps[i] >= 300).map(i => tokens[i].text);
     const weak = idx.filter(i => tokens[i].bold && r.tokState[i].stress === 'weak').map(i => tokens[i].text);
+    // 이 문장의 끝 억양 (intonation은 tokens 안 문장 순서대로)
+    const it = (r.intonation || []).filter(x => idx.includes(x.ti)).pop();
+    const badInto = it && it.got && it.got !== (it.kind === 'yesno' ? 'rise' : 'fall');
     const notes = [];
     if (miss.length) notes.push(`빠뜨림: ${miss.join(', ')}`);
     if (wrongT.length) notes.push(`다르게 읽음: ${wrongT.join(', ')}`);
-    if (run.length) notes.push(`이어 읽음: ${run.join(' · ')}`);
-    if (mid.length) notes.push(`중간에 멈춤: ${mid.join(', ')}`);
+    if (badInto) notes.push(`억양: 끝 '${it.word}'에서 ${it.kind === 'yesno' ? '올려' : '내려'} 읽기`);
     if (weak.length >= 2) notes.push(`강세 약함: ${weak.join(', ')}`);
     if (notes.length) await addMistake({ sec: 2, type: 'fluency', ref: 's:' + s.id, wrong: notes.join(' / '), right: s.text, note: notes.join(' / '), sentence: s.text, chunked: s.chunked || s.text });
     else await markFixed('fluency', 's:' + s.id);
   }
 }
-const fluencyPass = r => r.acc >= 90 && !r.missing.length && !r.wrong.some(x => !x[2]) && (!r.rhythm || (!r.rhythm.runOn.length && !r.rhythm.midPauses.length));
+// 통과: 단어를 모두 정확히(어형까지) 읽고, 문장 끝 억양이 맞을 때 (억양을 못 잰 경우는 단어만으로)
+const fluencyPass = r => r.acc >= 90 && !r.missing.length && !r.wrong.length && !(r.intonation || []).some(x => x.got && x.got !== (x.kind === 'yesno' ? 'rise' : 'fall'));
 function s2Fluency(root) {
   root.append(h('p', { class: 'mute' }, h('span', { style: 'color:var(--sky);font-weight:600' }, '/'), ' 에서 살짝 쉬고, ', h('b', null, '굵은 단어'), '는 힘주어 읽어요. 문장마다 따로 녹음하거나, 맨 아래에서 쪽 전체를 한 번에 녹음할 수 있어요.'));
   for (const p of BOOK.pages) {
@@ -1732,6 +1858,6 @@ async function boot() {
   gate(enc);
 }
 // 시험용으로 바깥에서 쓸 수 있게 일부를 꺼내 둔다
-window.ORT = { words, align, analyzeCompose, grammarCheck, keywordCheck, parseChunked, analyzeFluency, fluencyMarkup, fluencyPass, ukus, stem };
+window.ORT = { words, align, analyzeCompose, grammarCheck, keywordCheck, parseChunked, analyzeFluency, fluencyMarkup, fluencyFeedback, fluencyPass, linkingPoints, pitchOf, sentenceKind, ukus, stem };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
