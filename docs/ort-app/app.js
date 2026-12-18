@@ -143,7 +143,9 @@ const Voice = {
     this.onchange && this.onchange();
   },
   // AI 원어민 음성(OpenAI TTS, 중계 서버 /tts)을 먼저 쓴다. 목록에서 브라우저 목소리를 직접 고르면 그것을 쓴다
-  useAI() { return !!TTS.url && (!this.chosen || this.chosen === 'AI') && Date.now() > TTS.coolUntil; },
+  useAI() { return !!TTS.url && Date.now() > TTS.coolUntil; }, // 앱 전체 읽어 주기는 AI 원어민 음성으로 통일 (브라우저 음성은 중계 오류 때만)
+  // 다음에 읽을 글을 미리 받아 둔다 (전체듣기에서 문장 사이 기다림 줄이기)
+  prefetch(text) { const say = String(text || '').replace(/\*\*/g, '').replace(/\s\/\s/g, ' ').trim(); if (say && this.useAI()) ttsAudio(say, TTS.voice[this.accent] || TTS.voice['en-GB'], this.rate).catch(() => {}); },
   speak(text, opts = {}) {
     const say = String(text || '').replace(/\*\*/g, '').replace(/\s\/\s/g, ' ').trim();
     this.stop();
@@ -705,15 +707,8 @@ function header() {
     ...[['en-GB', '영국식'], ['en-US', '미국식']].map(([v, l]) => h('button', { type: 'button', class: Voice.accent === v ? 'on' : '', onclick: () => { Voice.set('accent', v); refreshBar(); } }, l)));
   const rateSeg = h('div', { class: 'seg', title: '속도' },
     ...[0.5, 0.8, 1.0, 1.5].map(r => h('button', { type: 'button', class: Voice.rate === r ? 'on' : '', onclick: () => { Voice.set('rate', r); refreshBar(); } }, r.toFixed(1) + 'x')));
-  const sel = h('select', { title: '목소리', onchange: e => Voice.set('chosen', e.target.value) });
-  const fillSel = () => {
-    sel.innerHTML = ''; const best = Voice.best();
-    const c = Voice.candidates(); const ai = !Voice.chosen || Voice.chosen === 'AI';
-    // 맨 위 = AI 원어민 음성(기본). 아래는 브라우저 목소리 (직접 고르면 그것으로 읽는다)
-    sel.append(h('option', { value: 'AI', selected: ai }, `AI 원어민 음성 (${Voice.accent === 'en-US' ? '미국식' : '영국식'})`));
-    for (const v of c) sel.append(h('option', { value: v.name, selected: !ai && best && v.name === best.name }, v.name.replace(/^Microsoft\s+/, '').replace(/\s+-\s+English.*$/, '')));
-  };
-  fillSel(); Voice.onchange = fillSel;
+  // 목소리는 영국식/미국식 버튼으로만 정한다 (AI 원어민 음성: 영국식 fable · 미국식 nova)
+  const sel = h('span', { class: 'voice-name mute small', title: '읽어 주는 목소리' }, `🔊 AI 원어민 음성 (${Voice.accent === 'en-US' ? '미국식' : '영국식'})`);
   const ko = h('input', { type: 'checkbox', checked: localStorage.getItem('ort:ko') === '1', onchange: e => { document.body.classList.toggle('show-ko', e.target.checked); localStorage.setItem('ort:ko', e.target.checked ? '1' : '0'); } });
   document.body.classList.toggle('show-ko', ko.checked);
   const bar = h('div', { class: 'voicebar' }, accentSeg, rateSeg, sel, h('label', { class: 'ko-switch' }, ko, '한국어 해석 보기'));
@@ -921,6 +916,7 @@ function s2All(root) {
     while (idx < list.length && runId === my) {
       mark(idx); els[idx].scrollIntoView({ block: 'center', behavior: 'smooth' });
       status.textContent = `${idx + 1} / ${list.length}`;
+      if (list[idx + 1]) Voice.prefetch(list[idx + 1].text);
       const r = await Voice.speak(list[idx].text);
       if (runId !== my || r === 'stopped') return;
       idx++; await sleep(250);
