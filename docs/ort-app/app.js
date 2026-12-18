@@ -242,18 +242,20 @@ function bookNames() {
   return (NAMES_CACHE = [...set]);
 }
 // prompt 힌트: 등장인물 이름 + 대명사 + 읽을 원문(또는 질문). 고유명사·he/she를 바로 알아듣게 한다
-function sttPrompt(hint) {
+// namesOnly(스피킹): 등장인물 이름만 — 대명사·문장을 넣지 않아 무음·잡음에 정답 문장을 지어내지 못하게
+function sttPrompt(hint, namesOnly = false) {
+  if (namesOnly) { const n = bookNames(); return n.length ? n.join(', ') + '.' : ''; }
   const names = bookNames();
   return [names.length ? `${names.join(', ')} (he, she, they).` : '', hint || ''].join(' ').replace(/\s+/g, ' ').trim().slice(0, 900);
 }
-async function cloudTranscribe(blob, hint) {
+async function cloudTranscribe(blob, hint, namesOnly = false) {
   const ext = /mp4|m4a|aac/.test(blob.type) ? 'mp4' : /ogg/.test(blob.type) ? 'ogg' : /wav/.test(blob.type) ? 'wav' : 'webm';
   const fd = new FormData();
   fd.append('file', blob, 'speech.' + ext);
   fd.append('model', STT.model);
   fd.append('language', 'en');
   fd.append('response_format', 'json');
-  const prompt = sttPrompt(hint); if (prompt) fd.append('prompt', prompt);
+  const prompt = sttPrompt(hint, namesOnly); if (prompt) fd.append('prompt', prompt);
   const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), STT.timeoutMs);
   try {
     const res = await fetch(STT.url, { method: 'POST', body: fd, signal: ctl.signal });
@@ -267,7 +269,7 @@ async function cloudTranscribe(blob, hint) {
 // lang: 인식 언어 (유창성은 영국 원서라 en-GB 고정), alternatives: 후보 수, target: 읽어야 할 원문(후보 중 원문에 가장 가까운 것을 고른다)
 // hint: 음성 인식 prompt에 넣을 글 (undefined면 target, ''면 이름·대명사만)
 // autoStopMs: 말을 시작한 뒤 이만큼 조용하면 스스로 끝낸다 (스피킹용 VAD). 0이면 버튼으로만 끝낸다
-async function startCapture({ onInterim, lang, alternatives = 1, target, hint, autoStopMs = 0 } = {}) {
+async function startCapture({ onInterim, lang, alternatives = 1, target, hint, autoStopMs = 0, namesOnly = false } = {}) {
   const vad = { cb: null, fired: false, noise: null, run: 0, spoke: false, last: 0 };
   if (activeCapture) await activeCapture.stop();
   Voice.stop();
@@ -358,11 +360,16 @@ async function startCapture({ onInterim, lang, alternatives = 1, target, hint, a
       const duration = (performance.now() - t0) / 1000;
       let transcript = finalText(), stt = 'browser', sttError = null, evs = events;
       // 말소리가 실제로 있을 때만 중계 서버로 보낸다 (무음에 prompt 글을 지어내는 것 방지 + 비용 절약)
-      const voiced = !AC || voiceMap(frames, frameTimes);
+      // 무음 사전 차단: 목소리가 없으면 음성 인식(OpenAI·브라우저 모두)을 쓰지 않는다 (무음 환각 방지)
+      const vc = voiceCheck(frames);
+      if (!vc.ok) {
+        cap.result = { blob, transcript: '', silent: true, voice: vc, stt: 'none', sttError: null, alternatives: [], lang: lang || Voice.accent, frames, pitches, frameTimes, events: [], browserTranscript: finalText(), duration };
+        return cap.result;
+      }
       if (!cloudSTT()) sttError = navigator.onLine === false ? 'offline' : null;
-      else if (blob.size > 2000 && voiced) {
+      else if (blob.size > 2000) {
         cap.onPhase && cap.onPhase('cloud');
-        try { transcript = await cloudTranscribe(blob, hint != null ? hint : target); stt = 'cloud'; evs = []; }
+        try { transcript = await cloudTranscribe(blob, hint != null ? hint : target, namesOnly); stt = 'cloud'; evs = []; }
         catch (e) { sttError = e && e.name === 'AbortError' ? 'timeout' : String(e && e.message || e); }
       }
       cap.result = { blob, transcript, stt, sttError, alternatives: finals, lang: lang || Voice.accent, frames, pitches, frameTimes, events: evs, browserTranscript: finalText(), duration };
@@ -374,6 +381,16 @@ async function startCapture({ onInterim, lang, alternatives = 1, target, hint, a
   return cap;
 }
 
+// 목소리 있는지 검사 (20ms 소리 크기 기록): 배경 소리(10% 지점)의 3배(가장 큰 소리의 1/4 이하)이면서 0.01을 넘는 프레임을 '유음'으로 본다.
+// 유음이 모두 합쳐 0.25초 미만이거나 가장 큰 소리가 0.02 미만이면 무음 → 음성 인식을 부르지 않는다
+const VOICE_MIN_MS = 250, VOICE_MIN_PEAK = 0.02;
+function voiceCheck(frames) {
+  if (!frames || frames.length < 5) return { ok: true, voicedMs: null, peak: null }; // 소리 크기를 못 재는 브라우저는 검사하지 않는다
+  const sorted = [...frames].sort((a, b) => a - b), noise = sorted[Math.floor(sorted.length * 0.1)], peak = sorted[sorted.length - 1];
+  const thr = Math.max(0.01, Math.min(noise * 3, peak * 0.25)); // 처음부터 끝까지 말한 녹음도 유음으로 잡히게 상한
+  const voicedMs = frames.filter(x => x > thr).length * 20;
+  return { ok: voicedMs >= VOICE_MIN_MS && peak >= VOICE_MIN_PEAK, voicedMs, peak: +peak.toFixed(4), noise: +noise.toFixed(4) };
+}
 // 녹음 버튼 묶음: [● 녹음 시작] → [■ 정지 및 제출]
 // capture: startCapture 옵션 (lang, alternatives, target). caption: 큰 실시간 자막 칸 (AI 대화용)
 function recorderUI({ startLabel = '● 녹음 시작', stopLabel = '■ 정지 및 제출', onResult, allowType = true, small = false, capture = {}, caption = false }) {
@@ -406,6 +423,7 @@ function recorderUI({ startLabel = '● 녹음 시작', stopLabel = '■ 정지 
     const r = await cap.stop();
     stopBtn.disabled = false; stopBtn.textContent = stopLabel; stopBtn.classList.add('hidden'); stopBtn.classList.remove('recording'); startBtn.classList.remove('hidden');
     startBtn.textContent = '● 다시 녹음';
+    if (r.silent) { live.innerHTML = ''; live.append(h('div', { class: 'silent-msg' }, '🎤 목소리가 들리지 않았어요. 마이크 가까이에서 다시 말해 보세요!')); return; }
     live.textContent = r.transcript ? `들린 말: “${r.transcript}”` : '말소리를 알아듣지 못했어요. 다시 녹음하거나 아래에 입력해 주세요.';
     if (r.stt === 'browser' && (r.sttError || (r.transcript && !cloudSTT()))) live.append(h('div', { class: 'small mute' }, '(인터넷 연결이나 음성 인식 서버 문제로 브라우저 음성 인식을 대신 썼어요)'));
     if (!r.transcript) typedWrap.classList.remove('hidden');
@@ -1627,7 +1645,7 @@ function conversation(root, { sec, items, intro, askText = it => it.q, checker, 
   // AI 대화용 듣기: 계속 듣기(continuous) + 실시간 자막 + [말하기 완료]
   // hint: 음성 인식 prompt (질문 또는 따라 말할 문장). 생각하느라 잠깐 멈춰도 잘리지 않게 4.5초 조용해야 자동으로 끝낸다
   function listenUI(onResult, startLabel = '● 말하기 시작', hint = '') {
-    return recorderUI({ startLabel, stopLabel: '■ 말하기 완료', caption: true, capture: { lang: Voice.accent, hint, autoStopMs: SPEAK_SILENCE_MS }, onResult });
+    return recorderUI({ startLabel, stopLabel: '■ 말하기 완료', caption: true, capture: { lang: Voice.accent, hint, namesOnly: true, autoStopMs: SPEAK_SILENCE_MS }, onResult });
   }
   async function answered(it, r) {
     if (!r.transcript) return;
@@ -1928,6 +1946,6 @@ async function boot() {
   gate(enc);
 }
 // 시험용으로 바깥에서 쓸 수 있게 일부를 꺼내 둔다
-window.ORT = { Voice, TTS, words, align, analyzeCompose, grammarCheck, keywordCheck, parseChunked, analyzeFluency, fluencyMarkup, fluencyFeedback, fluencyPass, linkingPoints, pitchOf, sentenceKind, ukus, stem };
+window.ORT = { Voice, TTS, voiceCheck, sttPrompt, words, align, analyzeCompose, grammarCheck, keywordCheck, parseChunked, analyzeFluency, fluencyMarkup, fluencyFeedback, fluencyPass, linkingPoints, pitchOf, sentenceKind, ukus, stem };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
