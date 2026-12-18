@@ -142,14 +142,39 @@ const Voice = {
     if (k === 'accent') { this.chosen = ''; localStorage.removeItem('ort:chosen'); }
     this.onchange && this.onchange();
   },
+  // AI 원어민 음성(OpenAI TTS, 중계 서버 /tts)을 먼저 쓴다. 목록에서 브라우저 목소리를 직접 고르면 그것을 쓴다
+  useAI() { return !!TTS.url && (!this.chosen || this.chosen === 'AI') && Date.now() > TTS.coolUntil; },
   speak(text, opts = {}) {
+    const say = String(text || '').replace(/\*\*/g, '').replace(/\s\/\s/g, ' ').trim();
+    this.stop();
+    if (!say) return Promise.resolve('none');
+    const rate = opts.rate || this.rate;
+    if (!this.useAI()) return this.speakBrowser(say, rate);
+    const token = { ai: true }; this.cur = token;
     return new Promise(resolve => {
-      if (!this.ok || !text) return resolve('none');
-      this.stop();
-      const u = new SpeechSynthesisUtterance(String(text).replace(/\*\*/g, '').replace(/\s\/\s/g, ' '));
+      const done = r => { if (this.cur === token) this.cur = null; resolve(r); };
+      token._resolve = done;
+      ttsAudio(say, TTS.voice[this.accent] || TTS.voice['en-GB'], rate).then(url => {
+        if (this.cur !== token) return; // 기다리는 사이에 멈추거나 다른 소리를 눌렀다
+        const a = TTS.player;
+        a.onended = () => done('end'); a.onerror = () => done('error');
+        a.src = url; a.playbackRate = 1;
+        a.play().catch(() => { if (this.cur === token) { this.cur = null; this.speakBrowser(say, rate).then(resolve); } });
+      }).catch(() => {
+        // 중계 서버 오류일 때만 브라우저 음성으로 대신 (30초 동안은 바로 브라우저 음성)
+        TTS.coolUntil = Date.now() + 30000;
+        if (this.cur !== token) return;
+        this.cur = null; this.speakBrowser(say, rate).then(resolve);
+      });
+    });
+  },
+  speakBrowser(say, rate) {
+    return new Promise(resolve => {
+      if (!this.ok) return resolve('none');
+      const u = new SpeechSynthesisUtterance(say);
       const v = this.best();
       if (v) { u.voice = v; u.lang = v.lang; } else u.lang = this.accent;
-      u.rate = opts.rate || this.rate;
+      u.rate = rate;
       const done = r => { if (this.cur === u) this.cur = null; resolve(r); };
       u.onend = () => done('end'); u.onerror = () => done('error');
       u._resolve = done; this.cur = u;
@@ -157,12 +182,42 @@ const Voice = {
     });
   },
   stop() {
-    if (!this.ok) return;
     const u = this.cur; this.cur = null;
-    speechSynthesis.cancel();
+    try { TTS.player.pause(); } catch {}
+    if (this.ok) speechSynthesis.cancel();
     if (u && u._resolve) u._resolve('stopped');
   },
 };
+// OpenAI TTS: POST { text, voice, speed } → audio/mpeg. 같은 글·목소리·속도는 메모리에 보관해서 다시 부르지 않는다
+const TTS = {
+  url: 'https://silent-brook-1cbb.byuseul2.workers.dev/tts',
+  voice: { 'en-GB': 'fable', 'en-US': 'nova' },
+  timeoutMs: 15000, coolUntil: 0, max: 120,
+  cache: new Map(), // key → Promise<blob URL>
+  player: typeof Audio !== 'undefined' ? new Audio() : { pause() {}, play: () => Promise.reject() },
+};
+function ttsAudio(text, voice, speed) {
+  const key = `${voice}|${speed}|${text}`;
+  const hit = TTS.cache.get(key);
+  if (hit) { TTS.cache.delete(key); TTS.cache.set(key, hit); return hit; } // 최근에 쓴 것을 뒤로 (오래된 것부터 지운다)
+  const p = (async () => {
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), TTS.timeoutMs);
+    try {
+      const res = await fetch(TTS.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, voice, speed }), signal: ctl.signal });
+      if (!res.ok) throw new Error('tts ' + res.status);
+      const blob = await res.blob();
+      if (!blob.size || !/audio|mpeg|octet/.test(blob.type || 'audio/mpeg')) throw new Error('tts type ' + blob.type);
+      return URL.createObjectURL(blob);
+    } finally { clearTimeout(tm); }
+  })();
+  p.catch(() => TTS.cache.delete(key)); // 실패한 것은 보관하지 않는다
+  TTS.cache.set(key, p);
+  while (TTS.cache.size > TTS.max) { const [k, old] = TTS.cache.entries().next().value; TTS.cache.delete(k); old.then(u => URL.revokeObjectURL(u), () => {}); }
+  return p;
+}
+// iPhone 등: 첫 터치 때 오디오 재생기를 깨워 두어야 나중에 자동으로 소리를 낼 수 있다
+function silentWav() { const n = 800, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0))); w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 16000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true); return URL.createObjectURL(new Blob([b], { type: 'audio/wav' })); }
+document.addEventListener('pointerdown', () => { try { const a = TTS.player; if (!a.src) { a.src = silentWav(); a.play().catch(() => {}); } } catch {} }, { once: true, capture: true });
 
 // ───────────────────────── 녹음 + 음성 인식 ─────────────────────────
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -211,7 +266,9 @@ async function cloudTranscribe(blob, hint) {
 
 // lang: 인식 언어 (유창성은 영국 원서라 en-GB 고정), alternatives: 후보 수, target: 읽어야 할 원문(후보 중 원문에 가장 가까운 것을 고른다)
 // hint: 음성 인식 prompt에 넣을 글 (undefined면 target, ''면 이름·대명사만)
-async function startCapture({ onInterim, lang, alternatives = 1, target, hint } = {}) {
+// autoStopMs: 말을 시작한 뒤 이만큼 조용하면 스스로 끝낸다 (스피킹용 VAD). 0이면 버튼으로만 끝낸다
+async function startCapture({ onInterim, lang, alternatives = 1, target, hint, autoStopMs = 0 } = {}) {
+  const vad = { cb: null, fired: false, noise: null, run: 0, spoke: false, last: 0 };
   if (activeCapture) await activeCapture.stop();
   Voice.stop();
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
@@ -232,6 +289,14 @@ async function startCapture({ onInterim, lang, alternatives = 1, target, hint } 
       an.getFloatTimeDomainData(buf); let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
       const rms = Math.sqrt(s / buf.length);
       frames.push(rms); pitches.push(rms > 0.006 ? pitchOf(buf, sr) : 0); frameTimes.push(performance.now() - t0);
+      if (autoStopMs) {
+        // 배경 소리 크기는 조용한 순간에만 따라가고, 그 3배(최소 0.012)를 60ms 넘게 넘으면 말소리로 본다
+        const t = performance.now() - t0;
+        if (vad.noise == null) vad.noise = Math.min(rms, 0.02);
+        const thr = Math.max(0.012, vad.noise * 3);
+        if (rms > thr) { if (++vad.run >= 3) { vad.spoke = true; vad.last = t; } } else { vad.run = 0; vad.noise = vad.noise * 0.95 + rms * 0.05; }
+        if (vad.spoke && !vad.fired && t - vad.last >= autoStopMs && vad.cb) { vad.fired = true; vad.cb(); }
+      }
     }, 20);
   }
   const frameTimes = [], events = []; // events: 음성 인식 결과가 들어온 시각과 그때까지의 글 → 단어별 시각 추정
@@ -304,6 +369,7 @@ async function startCapture({ onInterim, lang, alternatives = 1, target, hint } 
       return cap.result;
     },
   };
+  cap.vad = vad;
   activeCapture = cap;
   return cap;
 }
@@ -329,7 +395,8 @@ function recorderUI({ startLabel = '● 녹음 시작', stopLabel = '■ 정지 
     }
     busy = false;
     cap.onPhase = () => { stopBtn.textContent = '알아듣는 중…'; };
-    live.textContent = SR || cloudSTT() ? (caption ? '🎙 듣고 있어요… 다 말하면 [말하기 완료]를 눌러요.' : '듣고 있어요…') : '녹음 중… (인터넷이 끊겨 있고 이 브라우저는 음성 인식이 없어 녹음만 돼요)';
+    if (capture.autoStopMs) cap.vad.cb = () => stopBtn.onclick();
+    live.textContent = SR || cloudSTT() ? (caption ? (capture.autoStopMs ? `🎙 듣고 있어요… 천천히 생각하며 말해도 돼요. 다 말하면 [말하기 완료]를 누르거나, ${capture.autoStopMs / 1000}초 동안 조용하면 자동으로 보내요.` : '🎙 듣고 있어요… 다 말하면 [말하기 완료]를 눌러요.') : '듣고 있어요…') : '녹음 중… (인터넷이 끊겨 있고 이 브라우저는 음성 인식이 없어 녹음만 돼요)';
     startBtn.classList.add('hidden'); stopBtn.classList.remove('hidden'); stopBtn.classList.add('recording');
   };
   startBtn.onclick = start;
@@ -355,6 +422,8 @@ function recorderUI({ startLabel = '● 녹음 시작', stopLabel = '■ 정지 
 // 유창하게 읽기용 인식 설정: 영국 원서라 en-GB, 후보 3개 중 원문에 가장 가까운 것
 // 음성 인식 prompt에는 원문을 넣지 않는다 (원문대로 고쳐 받아써서 빠뜨림·오독을 가리지 않게) → 등장인물 이름 + 대명사만
 const FLUENCY_CAPTURE = target => ({ lang: 'en-GB', alternatives: 3, target, hint: '' });
+// 스피킹(AI 대화) 자동 종료: 말을 시작한 뒤 4.5초 동안 조용하면 보낸다 (초등학생이 생각하느라 멈춰도 잘리지 않게, 최소 4초 이상)
+const SPEAK_SILENCE_MS = 4500;
 function audioEl(blob) { return blob ? h('audio', { controls: true, src: URL.createObjectURL(blob) }) : null; }
 
 // ───────────────────────── 글자 비교 도구 ─────────────────────────
@@ -621,9 +690,10 @@ function header() {
   const sel = h('select', { title: '목소리', onchange: e => Voice.set('chosen', e.target.value) });
   const fillSel = () => {
     sel.innerHTML = ''; const best = Voice.best();
-    const c = Voice.candidates();
-    if (!c.length) sel.append(h('option', null, '영어 목소리 없음'));
-    for (const v of c) sel.append(h('option', { value: v.name, selected: best && v.name === best.name }, v.name.replace(/^Microsoft\s+/, '').replace(/\s+-\s+English.*$/, '')));
+    const c = Voice.candidates(); const ai = !Voice.chosen || Voice.chosen === 'AI';
+    // 맨 위 = AI 원어민 음성(기본). 아래는 브라우저 목소리 (직접 고르면 그것으로 읽는다)
+    sel.append(h('option', { value: 'AI', selected: ai }, `AI 원어민 음성 (${Voice.accent === 'en-US' ? '미국식' : '영국식'})`));
+    for (const v of c) sel.append(h('option', { value: v.name, selected: !ai && best && v.name === best.name }, v.name.replace(/^Microsoft\s+/, '').replace(/\s+-\s+English.*$/, '')));
   };
   fillSel(); Voice.onchange = fillSel;
   const ko = h('input', { type: 'checkbox', checked: localStorage.getItem('ort:ko') === '1', onchange: e => { document.body.classList.toggle('show-ko', e.target.checked); localStorage.setItem('ort:ko', e.target.checked ? '1' : '0'); } });
@@ -1555,9 +1625,9 @@ function conversation(root, { sec, items, intro, askText = it => it.q, checker, 
     if (my === turn && rec.isConnected) rec.start();
   }
   // AI 대화용 듣기: 계속 듣기(continuous) + 실시간 자막 + [말하기 완료]
-  // hint: 음성 인식 prompt (질문 또는 따라 말할 문장)
+  // hint: 음성 인식 prompt (질문 또는 따라 말할 문장). 생각하느라 잠깐 멈춰도 잘리지 않게 4.5초 조용해야 자동으로 끝낸다
   function listenUI(onResult, startLabel = '● 말하기 시작', hint = '') {
-    return recorderUI({ startLabel, stopLabel: '■ 말하기 완료', caption: true, capture: { lang: Voice.accent, hint }, onResult });
+    return recorderUI({ startLabel, stopLabel: '■ 말하기 완료', caption: true, capture: { lang: Voice.accent, hint, autoStopMs: SPEAK_SILENCE_MS }, onResult });
   }
   async function answered(it, r) {
     if (!r.transcript) return;
@@ -1858,6 +1928,6 @@ async function boot() {
   gate(enc);
 }
 // 시험용으로 바깥에서 쓸 수 있게 일부를 꺼내 둔다
-window.ORT = { words, align, analyzeCompose, grammarCheck, keywordCheck, parseChunked, analyzeFluency, fluencyMarkup, fluencyFeedback, fluencyPass, linkingPoints, pitchOf, sentenceKind, ukus, stem };
+window.ORT = { Voice, TTS, words, align, analyzeCompose, grammarCheck, keywordCheck, parseChunked, analyzeFluency, fluencyMarkup, fluencyFeedback, fluencyPass, linkingPoints, pitchOf, sentenceKind, ukus, stem };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
