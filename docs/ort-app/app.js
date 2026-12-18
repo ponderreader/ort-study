@@ -190,7 +190,7 @@ const Voice = {
     if (u && u._resolve) u._resolve('stopped');
   },
 };
-// OpenAI TTS: POST { text, voice, speed } → audio/mpeg. 같은 글·목소리·속도는 메모리에 보관해서 다시 부르지 않는다
+// OpenAI TTS: POST { text, voice, speed } → audio/mpeg. 같은 글·목소리·속도는 메모리 → IndexedDB 순서로 찾고, 없을 때만 서버를 부른다
 const TTS = {
   url: 'https://silent-brook-1cbb.byuseul2.workers.dev/tts',
   voice: { 'en-GB': 'fable', 'en-US': 'nova' },
@@ -198,17 +198,56 @@ const TTS = {
   cache: new Map(), // key → Promise<blob URL>
   player: typeof Audio !== 'undefined' ? new Audio() : { pause() {}, play: () => Promise.reject() },
 };
+// 받은 음성은 기기의 IndexedDB('ort-tts')에도 보관 → 새로고침·다시 열어도 서버를 다시 부르지 않는다.
+// 학습 기록 DB('ort-study')와 따로 둔다. 최대 TTS_DB_MAX개, 넘으면 가장 오래 안 쓴 것부터 지운다
+const TTS_DB_MAX = 400;
+const TtsDB = {
+  db: null,
+  open() {
+    if (this.db) return this.db;
+    this.db = new Promise((res, rej) => {
+      if (!window.indexedDB) return rej(new Error('no idb'));
+      const r = indexedDB.open('ort-tts', 1);
+      r.onupgradeneeded = () => { const s = r.result.createObjectStore('audio', { keyPath: 'k' }); s.createIndex('t', 't'); };
+      r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+    });
+    this.db.catch(() => {});
+    return this.db;
+  },
+  async get(k) {
+    try {
+      const db = await this.open();
+      const rec = await new Promise((res, rej) => { const q = db.transaction('audio').objectStore('audio').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+      if (!rec || !rec.blob || !rec.blob.size) return null;
+      if (Date.now() - rec.t > 3600e3) { rec.t = Date.now(); db.transaction('audio', 'readwrite').objectStore('audio').put(rec); } // 최근에 쓴 것 표시 (자주 쓰지 않게 1시간 간격)
+      return rec.blob;
+    } catch { return null; }
+  },
+  async put(k, blob) {
+    try {
+      const db = await this.open();
+      await new Promise((res, rej) => { const tx = db.transaction('audio', 'readwrite'); tx.objectStore('audio').put({ k, blob, t: Date.now() }); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+      const n = await new Promise(res => { const q = db.transaction('audio').objectStore('audio').count(); q.onsuccess = () => res(q.result); q.onerror = () => res(0); });
+      if (n <= TTS_DB_MAX) return;
+      const tx = db.transaction('audio', 'readwrite'); let drop = n - TTS_DB_MAX;
+      tx.objectStore('audio').index('t').openCursor().onsuccess = e => { const c = e.target.result; if (!c || drop-- <= 0) return; c.delete(); c.continue(); };
+    } catch {}
+  },
+};
 function ttsAudio(text, voice, speed) {
   const key = `${voice}|${speed}|${text}`;
   const hit = TTS.cache.get(key);
   if (hit) { TTS.cache.delete(key); TTS.cache.set(key, hit); return hit; } // 최근에 쓴 것을 뒤로 (오래된 것부터 지운다)
   const p = (async () => {
+    const saved = await TtsDB.get(key);
+    if (saved) return URL.createObjectURL(saved);
     const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), TTS.timeoutMs);
     try {
       const res = await fetch(TTS.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, voice, speed }), signal: ctl.signal });
       if (!res.ok) throw new Error('tts ' + res.status);
       const blob = await res.blob();
       if (!blob.size || !/audio|mpeg|octet/.test(blob.type || 'audio/mpeg')) throw new Error('tts type ' + blob.type);
+      TtsDB.put(key, blob);
       return URL.createObjectURL(blob);
     } finally { clearTimeout(tm); }
   })();
