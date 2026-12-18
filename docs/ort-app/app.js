@@ -941,7 +941,8 @@ function sylCount(w) {
 // 단어 시각이 없는 인식 결과(OpenAI 음성 인식)용: 녹음 오디오의 무음 구간을 들은 단어 사이 경계에 맞춘 뒤,
 // 쉼과 쉼 사이 말소리 시간을 음절 수 비율로 나눠 단어마다 '말이 끝난 시각'을 정한다.
 // pauseAt[p] = 그 쉼이 들어간 경계(들은 단어 g 다음), 맞출 경계가 없으면 null
-function wordEndsFromAudio(heard, vm) {
+// prefer: 원문의 끊어 읽기(/·문장 끝) 경계에 해당하는 들은 단어 번호 → 위치가 애매하면(반 단어 이내) 그 경계 쪽으로 맞춘다
+function wordEndsFromAudio(heard, vm, prefer = new Set()) {
   if (!vm || !heard.length || !vm.speech.length) return null;
   const n = heard.length, sp = vm.speech, S = sp.length;
   const cw = []; heard.map(w => sylCount(w) + 0.4).reduce((a, b, i) => (cw[i] = a + b), 0);
@@ -949,7 +950,7 @@ function wordEndsFromAudio(heard, vm) {
   const before = vm.pauses.map(p => { let c = 0; while (c < S && sp[c] < p.i0) c++; return c; });
   // 쉼 → 경계 맞추기 (순서 유지, 거리 합이 가장 작게: 동적 계획법, 경계 없는 쉼은 벌점 1음절)
   const P = vm.pauses.length, B = n - 1, INF = 1e9, SKIP = 1.0;
-  const cost = (p, k) => Math.abs(cw[k] - before[p] / S * W);
+  const cost = (p, k) => Math.max(0, Math.abs(cw[k] - before[p] / S * W) - (prefer.has(k) ? 0.7 : 0));
   const dp = Array.from({ length: P + 1 }, () => new Array(B + 1).fill(INF)), how = Array.from({ length: P + 1 }, () => new Array(B + 1).fill(0));
   for (let k = 0; k <= B; k++) dp[0][k] = 0; // dp[p][k]: 쉼 p개를 경계 0..k-1 안에 놓은 최소 비용
   for (let p = 1; p <= P; p++) for (let k = 0; k <= B; k++) {
@@ -1013,7 +1014,7 @@ function analyzeFluency(tokens, cap) {
   const bIdx = isB.map((b, i) => (b ? i : -1)).filter(i => i >= 0);
   // 단어 시각: 브라우저 인식이면 결과가 들어온 시각으로, OpenAI 인식(시각 없음)이거나 그게 안 되면 무음 구간 분석으로
   let ends = cap.stt === 'cloud' ? null : wordEndTimes(heard, cap.events, vm), pauseAt = null, method = 'timestamps';
-  if (!ends) { const a = wordEndsFromAudio(heard, vm); if (a) { ends = a.ends; pauseAt = a.pauseAt; method = 'audio'; } }
+  if (!ends) { const a = wordEndsFromAudio(heard, vm, new Set(bIdx.map(i => heardOf[lastW[i]]).filter(x => x != null))); if (a) { ends = a.ends; pauseAt = a.pauseAt; method = 'audio'; } }
   const median = arr => { const s = arr.filter(x => x > 0).sort((a, b) => a - b); return s[Math.floor(s.length / 2)] || 1; };
   if (ends) {
     res.method = method;
