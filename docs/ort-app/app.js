@@ -274,6 +274,9 @@ const ORT_NAMES = ['Biff', 'Chip', 'Kipper', 'Floppy', 'Mum', 'Dad', 'Gran', 'Wi
 let NAMES_CACHE = null;
 function bookNames() {
   if (NAMES_CACHE) return NAMES_CACHE;
+  // 책에서 정해 둔 이름(meta.sttNames)이 있으면 그것만 쓴다
+  const fixed = BOOK && BOOK.meta && Array.isArray(BOOK.meta.sttNames) ? BOOK.meta.sttNames.filter(Boolean) : null;
+  if (fixed && fixed.length) return (NAMES_CACHE = fixed);
   const set = new Set();
   const texts = (BOOK && BOOK.pages || []).flatMap(p => (p.sentences || []).map(s => s.text || ''));
   for (const t of texts) {
