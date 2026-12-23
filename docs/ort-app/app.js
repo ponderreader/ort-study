@@ -809,11 +809,13 @@ function s1Know(root) {
       h('dl', { class: 'meaning' },
         h('dt', null, '① 영영풀이'), h('dd', null, h('div', { class: 'row' }, h('button', { class: 'play', type: 'button', title: '영영풀이 듣기', onclick: () => Voice.speak(e.eng) }, '🔊'), h('span', { class: 'grow en' }, e.eng))),
         h('dt', null, '② 한글 뜻'), h('dd', null, h('div', { class: 'row' }, koBtn, koMean))),
-      e.fromText ? h('div', { class: 'from-text' }, h('span', { class: 'mute small' }, '책 속 문장  '), e.fromText) : null);
+      // 예문 2개 형식(① 원서 문장 ② 응용)이면 원서 문장이 예문 ①에 있으니 따로 보이지 않는다
+      e.fromText && (e.examples || []).length !== 2 ? h('div', { class: 'from-text' }, h('span', { class: 'mute small' }, '책 속 문장  '), e.fromText) : null);
     root.append(h('div', { class: 'card' },
       img ? h('div', { class: 'expr-top' }, h('figure', { class: 'expr-pic' }, h('img', { src: img, alt: e.expr })), info) : info,
       h('div', { class: 'mute small' }, '③ 예문'),
-      h('div', { class: 'examples' }, ...(e.examples || []).map(x => h('div', { class: 'example text-card' },
+      h('div', { class: 'examples' }, ...(e.examples || []).map((x, i, all) => h('div', { class: 'example text-card' },
+        all.length === 2 ? h('div', { class: 'mute small' }, i ? '응용 예문' : '📖 원서 속 문장') : null,
         enKo(h('span', { class: 'en' }, x.en), x.ko, playBtn(x.en)))))));
   }
 }
