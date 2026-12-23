@@ -1402,6 +1402,7 @@ async function recordFluency(sents, sentOfTok, tokens, r) {
 // 통과: 단어를 모두 정확히(어형까지) 읽고, 문장 끝 억양이 맞을 때 (억양을 못 잰 경우는 단어만으로)
 const fluencyPass = r => r.acc >= 90 && !r.missing.length && !r.wrong.length && !(r.intonation || []).some(x => x.got && x.got !== (x.kind === 'yesno' ? 'rise' : 'fall'));
 function s2Fluency(root) {
+  if (Array.isArray(BOOK.fluency) && BOOK.fluency.length) return s2FluencyPicked(root);
   root.append(h('p', { class: 'mute' }, h('span', { style: 'color:var(--sky);font-weight:600' }, '/'), ' 에서 살짝 쉬고, ', h('b', null, '굵은 단어'), '는 힘주어 읽어요. 문장마다 따로 녹음하거나, 맨 아래에서 쪽 전체를 한 번에 녹음할 수 있어요.'));
   for (const p of BOOK.pages) {
     const sents = p.sentences.filter(s => s.text);
@@ -1436,8 +1437,32 @@ function s2Fluency(root) {
   }
 }
 
+// 책에서 골라 둔 문장(BOOK.fluency: 연음·약화·복문 중심 10개 안팎)만 문장별로 연습한다
+function s2FluencyPicked(root) {
+  const byId = new Map(BOOK.pages.flatMap(p => p.sentences.map(s => [s.id, { ...s, page: p.page }])));
+  root.append(h('p', { class: 'mute' }, '연음·약하게 읽는 소리·이어진 문장을 연습하는 핵심 문장 ', h('b', null, `${BOOK.fluency.length}개`), '예요. ',
+    h('span', { style: 'color:var(--sky);font-weight:600' }, '/'), ' 에서 살짝 쉬고, ', h('b', null, '굵은 단어'), '는 힘주어 읽어요.'));
+  const card = h('div', { class: 'card' });
+  BOOK.fluency.forEach((f, i) => {
+    const s = byId.get(f.id); if (!s || !s.text) return;
+    const tk = parseChunked(s.chunked || s.text);
+    const out = h('div');
+    const rec = recorderUI({ small: true, startLabel: '● 이 문장 녹음', stopLabel: '■ 정지 및 제출', capture: FLUENCY_CAPTURE(s.text), onResult: async cap => {
+      out.innerHTML = ''; if (!cap.transcript) return;
+      const r = analyzeFluency(tk, cap);
+      out.append(h('div', { class: 'row', style: 'margin-top:6px' }, h('span', { class: 'small' }, '내 녹음'), audioEl(cap.blob)), fluencyFeedback(tk, r));
+      await recordFluency([s], tk.map(() => 0), tk, r);
+    } });
+    card.append(h('div', { class: 'sent-row' },
+      h('div', { class: 'row' }, h('span', { class: 'qnum' }, i + 1), f.focus ? h('span', { class: 'qtype' }, f.focus) : null, h('span', { class: 'mute small' }, `p.${s.page}`)),
+      h('div', { class: 'row' }, playBtn(s.text), h('div', { class: 'chunked grow', html: chunkHTML(tk) })),
+      koBlock(s.ko), rec, out));
+  });
+  root.append(card);
+}
+
 // ───────────────────────── 섹션 3: 내용 이해 ─────────────────────────
-const QTYPE_KO = { fact: '사실 확인', feeling: '기분·감정', sequence: '내용 흐름', cause: '원인과 결과', problem: '문제와 해결', inference: '마음·의도 추론', conflict: '갈등 구조', theme: '주제·생각', grammar: '어법' };
+const QTYPE_KO = { fact: '사실 확인', detail: '세부 정보 파악', feeling: '기분·감정', sequence: '내용 흐름', cause: '원인과 결과', problem: '문제와 해결', inference: '내용 추론', conflict: '갈등 구조', theme: '주제·생각', grammar: '어법' };
 function renderS3(root) {
   const qs = BOOK.comprehension || [];
   subTabs(root, [
