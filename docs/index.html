@@ -1,8 +1,162 @@
 <!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow,noarchive,nosnippet"><title>ORT Study</title>
-<link rel="icon" href="ort-app/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="ort-app/style.css">
-</head><body><main><div class="sec-head"><h2>ORT Study</h2><span class="mute">책을 골라 공부해요</span></div>
-<a class="card" style="display:block;text-decoration:none;color:inherit" href="b/2026-12-15-ORTStage1-At-the-Park-3190ca80d6/"><span class="pill">Stage 1</span> <b>At the Park</b><div class="mute small">2026-12-15</div></a>
-<a class="card" style="display:block;text-decoration:none;color:inherit" href="b/2026-12-21-ORTStage8-The-Kidnappers-be4bf08fe1/"><span class="pill">Stage 8</span> <b>The Kidnappers</b><div class="mute small">2026-12-21</div></a>
-</main></body></html>
+<meta name="robots" content="noindex,nofollow,noarchive,nosnippet"><title>PonderReader · ORT Study</title>
+<meta name="theme-color" content="#1B2A4A">
+<link rel="icon" href="ort-app/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;1,400&family=Playfair+Display:wght@600;700&display=swap">
+<style>
+@font-face{font-family:Pretendard;src:url(designs/fonts/Pretendard-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Pretendard;src:url(designs/fonts/Pretendard-SemiBold.woff2) format("woff2");font-weight:600;font-display:swap}
+:root{--navy:#1B2A4A;--navy2:#24365C;--coral:#E07A5F;--coral-d:#C9644A;--gold:#D4A373;--bg:#FAF7F2;--beige:#F3EBDD;--sand:#E8DFD1;--ink:#2A2F3A;--mute:#7A7468;
+  --serif:"Playfair Display",Georgia,"Times New Roman",serif;--serif2:Lora,Georgia,serif;--sans:Pretendard,"Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.55;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+/* 히어로 */
+.hero{background:radial-gradient(120% 140% at 85% -10%,#2E4370 0%,var(--navy) 55%,#141F38 100%);color:#F3E9DA;padding:64px 0 112px;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;inset:18px 18px 80px;border:1px solid rgba(212,163,115,.22);border-radius:6px;pointer-events:none}
+.eyebrow{font-family:var(--sans);font-weight:600;font-size:12px;letter-spacing:.32em;text-transform:uppercase;color:var(--coral)}
+.hero h1{font-family:var(--serif);font-weight:700;font-size:clamp(40px,7vw,68px);letter-spacing:.01em;line-height:1.05;margin:14px 0 18px;color:#F6EEE2}
+.rule{display:block;width:84px;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--coral),var(--gold))}
+.slogan{font-family:var(--serif2);font-style:italic;font-size:clamp(17px,2.4vw,22px);color:#E9DCC8;margin:20px 0 6px}
+.hero .sub{color:#BFC5D2;font-size:15px;margin:0}
+/* 3단계 안내 */
+.steps{list-style:none;margin:-64px auto 0;padding:0;display:flex;align-items:stretch;gap:10px;position:relative;z-index:1}
+.step{flex:1;display:flex;gap:14px;align-items:flex-start;background:var(--beige);border:1px solid var(--sand);border-radius:14px;padding:20px 20px 18px;box-shadow:0 10px 30px rgba(27,42,74,.12)}
+.step .num{font-family:var(--serif);font-weight:700;font-size:28px;line-height:1;color:var(--coral);min-width:38px}
+.step b{display:block;color:var(--navy);font-size:17px;font-weight:600;margin-bottom:4px}
+.step p{margin:0;color:var(--mute);font-size:13.5px}
+.arrow{display:flex;align-items:center;color:var(--gold);font-size:22px}
+/* 책장 */
+.shelf-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:56px 0 18px;flex-wrap:wrap}
+.shelf-head h2{font-family:var(--serif);color:var(--navy);font-size:32px;margin:0;line-height:1.1}
+.shelf-head p{margin:6px 0 0;color:var(--mute);font-size:14px}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:14px 0 22px;border-top:1px solid var(--sand)}
+.tabs{display:flex;gap:8px;flex-wrap:wrap}
+.tab{font:600 14px/1 var(--sans);padding:10px 18px;border-radius:999px;border:1px solid var(--sand);background:#fff;color:var(--navy);cursor:pointer;transition:.15s}
+.tab:hover{border-color:var(--coral);color:var(--coral-d)}
+.tab.on{background:var(--navy);border-color:var(--navy);color:#F3E9DA}
+.search{position:relative;flex:0 1 300px}
+.search input{width:100%;font:15px var(--sans);padding:11px 16px 11px 40px;border:1px solid var(--sand);border-radius:999px;background:#fff;color:var(--ink);outline:none;transition:.15s}
+.search input:focus{border-color:var(--coral);box-shadow:0 0 0 3px rgba(224,122,95,.15)}
+.search svg{position:absolute;left:14px;top:50%;width:17px;height:17px;transform:translateY(-50%);color:var(--mute)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:24px}
+.book{display:flex;flex-direction:column;background:#fff;border:1px solid var(--sand);border-radius:16px;overflow:hidden;text-decoration:none;color:inherit;box-shadow:0 2px 10px rgba(27,42,74,.06);transition:transform .18s,box-shadow .18s,border-color .18s}
+.book:hover,.book:focus-visible{border-color:var(--coral);transform:translateY(-3px);box-shadow:0 14px 32px rgba(27,42,74,.13);outline:none}
+.cover{aspect-ratio:16/10;padding:14px 14px 14px 26px;position:relative}
+.cover::before{content:"";position:absolute;left:0;top:0;bottom:0;width:12px;background:rgba(0,0,0,.14);box-shadow:inset -1px 0 0 rgba(255,255,255,.12)}
+.frame{height:100%;border:1px solid currentColor;outline:1px solid currentColor;outline-offset:-5px;border-radius:3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;opacity:.95}
+.ico{width:46px;height:46px}
+.cv-top{font-family:var(--serif);font-size:13px;letter-spacing:.14em;text-transform:uppercase}
+.cv-bot{font-family:var(--serif2);font-style:italic;font-size:12px;opacity:.85}
+.cv-rule{width:38px;height:1px;background:currentColor;opacity:.7}
+.tone-navy{background:linear-gradient(160deg,var(--navy2),var(--navy));color:#E9D9C1}
+.tone-navy .ico{color:var(--coral)}
+.tone-coral{background:linear-gradient(160deg,#E88A70,var(--coral-d));color:#FFF4EA}
+.tone-sand{background:linear-gradient(160deg,#F1E7D6,#E3D5BF);color:var(--navy)}
+.tone-sand .ico{color:var(--coral-d)}
+.body{padding:18px 20px 20px;display:flex;flex-direction:column;flex:1}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:26px}
+.badge{font:600 12px/1 var(--sans);letter-spacing:.04em;padding:6px 10px;border-radius:999px;background:rgba(224,122,95,.12);color:var(--coral-d)}
+.done{white-space:nowrap;font:600 12px/1 var(--sans);padding:6px 10px;border-radius:999px;background:var(--navy);color:#F3E9DA;margin-left:auto}
+.prog{font-size:12px;white-space:nowrap;color:var(--mute);margin-left:auto}
+.book h3{font-family:var(--serif);color:var(--navy);font-size:22px;line-height:1.2;margin:12px 0 2px}
+.ko{margin:0;color:var(--mute);font-size:14px;min-height:1.4em}
+.meta{display:flex;align-items:center;gap:6px;margin:12px 0 18px;color:var(--navy);font-size:14px;font-weight:600}
+.meta svg{width:17px;height:17px;color:var(--coral)}
+.go{margin-top:auto;display:flex;align-items:center;justify-content:center;gap:6px;font:600 15px/1 var(--sans);padding:13px 16px;border-radius:12px;background:var(--coral);color:#fff;transition:background .15s}
+.book:hover .go{background:var(--coral-d)}
+.empty{grid-column:1/-1;text-align:center;color:var(--mute);padding:48px 0}
+footer{margin:72px 0 0;padding:28px 0 40px;border-top:1px solid var(--sand);color:var(--mute);font-size:13px;text-align:center}
+footer b{font-family:var(--serif);color:var(--navy);font-weight:600}
+/* 태블릿 */
+@media (max-width:720px){.steps{flex-direction:column;gap:12px}.arrow{justify-content:center;transform:rotate(90deg);height:10px;font-size:18px}}
+/* 스마트폰 */
+@media (max-width:600px){
+  .wrap{padding:0 16px}.hero{padding:44px 0 96px}.hero::after{inset:10px 10px 76px}
+  .step{padding:16px}.shelf-head{margin-top:40px}.shelf-head h2{font-size:26px}
+  .toolbar{flex-direction:column-reverse;flex-wrap:nowrap;align-items:stretch}.tabs{min-width:0}.search{flex:1 1 auto}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tab{flex:0 0 auto}
+  .grid{grid-template-columns:1fr 1fr;gap:14px}.body{padding:14px}.book h3{font-size:18px}.cover{aspect-ratio:4/3;padding:10px 10px 10px 20px}.frame{gap:6px}.cover::before{width:9px}
+  .cv-top{font-size:10px}.cv-bot{font-size:10px}.ico{width:34px;height:34px}.go{font-size:14px;padding:11px 10px}
+}
+@media (max-width:380px){.grid{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head><body>
+<header class="hero"><div class="wrap">
+  <div class="eyebrow">ORT Reading Club</div>
+  <h1>PonderReader</h1>
+  <span class="rule"></span>
+  <p class="slogan">Read Deeply, Think Clearly, Speak Confidently</p>
+  <p class="sub">Oxford Reading Tree 원서를 함께 읽고, 생각하고, 영어로 말해요.</p>
+</div></header>
+<div class="wrap">
+<ol class="steps"><li class="step"><span class="num">01</span><div><b>표현 익히기</b><p>원서 속 핵심 어휘·구문을 쉬운 영어 풀이와 예문으로 익혀요</p></div></li><li class="arrow" aria-hidden="true">→</li><li class="step"><span class="num">02</span><div><b>쉐도잉 읽기</b><p>원어민 음성을 듣고 따라 읽으며 발음·연음·억양을 다듬어요</p></div></li><li class="arrow" aria-hidden="true">→</li><li class="step"><span class="num">03</span><div><b>AI 스피킹</b><p>AI 선생님의 질문에 영어로 답하고 바른 문장으로 다시 말해요</p></div></li></ol>
+<section>
+  <div class="shelf-head"><div><h2>Bookshelf</h2><p>책을 골라 학습을 시작해요 · 모두 <span id="count">2</span>권</p></div></div>
+  <div class="toolbar">
+    <div class="tabs" role="tablist"><button type="button" class="tab on" data-stage="all">전체</button><button type="button" class="tab" data-stage="1">Stage 1</button><button type="button" class="tab" data-stage="8">Stage 8</button></div>
+    <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="책 제목 검색 (영어·한글)" aria-label="책 제목 검색"></label>
+  </div>
+  <div class="grid" id="grid"><a class="book" href="b/2026-12-15-ORTStage1-At-the-Park-3190ca80d6/" data-stage="1" data-id="3190ca80d6" data-q="at the park 공원에서 stage 1">
+  <div class="cover tone-navy" aria-hidden="true"><div class="frame">
+    <span class="cv-top">PonderReader</span>
+    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 40V26"/><path d="M24 8c-7 0-11 5-11 10 0 2 .6 3.6 1.6 4.9C11.8 24 10 26.6 10 29.5 10 33.6 13.4 37 17.5 37H30.5c4.1 0 7.5-3.4 7.5-7.5 0-2.9-1.8-5.5-4.6-6.6 1-1.3 1.6-2.9 1.6-4.9 0-5-4-10-11-10z"/><path d="M24 31l-5-4M24 27l5-4"/></svg>
+    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
+  </div></div>
+  <div class="body">
+    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
+    <h3>At the Park</h3>
+    <p class="ko">공원에서</p>
+    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>12 Expressions</p>
+    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
+  </div>
+</a>
+<a class="book" href="b/2026-12-21-ORTStage8-The-Kidnappers-be4bf08fe1/" data-stage="8" data-id="be4bf08fe1" data-q="the kidnappers 납치범들 stage 8">
+  <div class="cover tone-sand" aria-hidden="true"><div class="frame">
+    <span class="cv-top">PonderReader</span>
+    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="24" r="7"/><circle cx="16" cy="24" r="2.2"/><path d="M23 24h17M34 24v6M39 24v4"/></svg>
+    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 8</span>
+  </div></div>
+  <div class="body">
+    <div class="row"><span class="badge">Stage 8</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
+    <h3>The Kidnappers</h3>
+    <p class="ko">납치범들</p>
+    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>25 Expressions</p>
+    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
+  </div>
+</a><p class="empty" id="empty" hidden>찾는 책이 없어요. 다른 낱말로 찾아보세요.</p></div>
+</section>
+<footer><b>PonderReader</b> · 학습 기록은 이 기기(브라우저)에만 저장돼요.</footer>
+</div>
+<script>
+(function () {
+  var stage = 'all', q = document.getElementById('q'), cards = [].slice.call(document.querySelectorAll('.book'));
+  function apply() {
+    var t = q.value.trim().toLowerCase(), n = 0;
+    cards.forEach(function (c) { var ok = (stage === 'all' || c.dataset.stage === stage) && (!t || c.dataset.q.indexOf(t) >= 0); c.hidden = !ok; if (ok) n++; });
+    document.getElementById('empty').hidden = n > 0 || !cards.length;
+  }
+  [].forEach.call(document.querySelectorAll('.tab'), function (b) {
+    b.addEventListener('click', function () {
+      stage = b.dataset.stage;
+      [].forEach.call(document.querySelectorAll('.tab'), function (x) { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
+      apply();
+    });
+  });
+  q.addEventListener('input', apply);
+  // 학습 기록: 엔진(ort-app/app.js)이 책별로 ort:<id>:progress = { visited: [s1..s7], done: 날짜 } 를 적는다
+  cards.forEach(function (c) {
+    var p = null; try { p = JSON.parse(localStorage.getItem('ort:' + c.dataset.id + ':progress')); } catch (e) {}
+    if (!p || !c.dataset.id) return;
+    var go = c.querySelector('.go');
+    if (p.done) { c.querySelector('.done').hidden = false; go.firstChild.nodeValue = '다시 학습하기 '; }
+    else if (p.visited && p.visited.length) { var pr = c.querySelector('.prog'); pr.hidden = false; pr.textContent = '진행 ' + p.visited.length + '/7'; go.firstChild.nodeValue = '이어서 학습하기 '; }
+  });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+})();
+</script>
+</body></html>

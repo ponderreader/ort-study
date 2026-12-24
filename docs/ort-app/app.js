@@ -763,10 +763,22 @@ function header() {
     nav);
 }
 
+// 홈 화면 책장의 [학습 완료 ✓]·진행 N/7 표시용: 연 섹션을 책별로 적고, 7개를 모두 열면 완료 날짜를 남긴다
+function markProgress(id) {
+  if (!BOOK_ID || !SECTIONS.some(s => s.id === id)) return;
+  const k = `ort:${BOOK_ID}:progress`;
+  let p; try { p = JSON.parse(localStorage.getItem(k)) || {}; } catch { p = {}; }
+  const visited = [...new Set([...(p.visited || []), id])];
+  if (visited.length === (p.visited || []).length) return;
+  p.visited = visited;
+  if (!p.done && SECTIONS.every(s => visited.includes(s.id))) p.done = new Date().toISOString().slice(0, 10);
+  try { localStorage.setItem(k, JSON.stringify(p)); } catch {}
+}
 function show(id) {
   Voice.stop(); if (activeCapture) activeCapture.stop();
   cleanup.forEach(f => { try { f(); } catch {} }); cleanup = [];
   current = id; location.hash = id;
+  markProgress(id);
   document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('on', b.dataset.id === id));
   const sec = SECTIONS.find(s => s.id === id) || SECTIONS[0];
   const main = $('main'); main.innerHTML = '';

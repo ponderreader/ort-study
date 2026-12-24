@@ -3,12 +3,18 @@
     "slug": "2026-12-21-ORTStage8-The-Kidnappers-be4bf08fe1",
     "title": "The Kidnappers",
     "stage": 8,
-    "date": "2026-12-21"
+    "date": "2026-12-21",
+    "id": "be4bf08fe1",
+    "titleKo": "납치범들",
+    "exprCount": 25
   },
   {
     "slug": "2026-12-15-ORTStage1-At-the-Park-3190ca80d6",
     "title": "At the Park",
     "stage": 1,
-    "date": "2026-12-15"
+    "date": "2026-12-15",
+    "id": "3190ca80d6",
+    "titleKo": "공원에서",
+    "exprCount": 12
   }
 ]
