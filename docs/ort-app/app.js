@@ -815,7 +815,7 @@ function s1Know(root) {
       img ? h('div', { class: 'expr-top' }, h('figure', { class: 'expr-pic' }, h('img', { src: img, alt: e.expr })), info) : info,
       h('div', { class: 'mute small' }, '③ 예문'),
       h('div', { class: 'examples' }, ...(e.examples || []).map((x, i, all) => h('div', { class: 'example text-card' },
-        all.length === 2 ? h('div', { class: 'mute small' }, i ? '응용 예문' : '📖 원서 속 문장') : null,
+        all.length === 2 ? h('div', { class: 'mute small' }, i || !e.fromText ? '응용 예문' : '📖 원서 속 문장') : null,
         enKo(h('span', { class: 'en' }, x.en), x.ko, playBtn(x.en)))))));
   }
 }
