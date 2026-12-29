@@ -384,15 +384,15 @@ footer b{font-family:var(--serif);color:var(--navy);font-weight:600}
     });
   });
   q.addEventListener('input', apply);
-  // 학습 기록: 엔진(ort-app/app.js)이 책별로 ort:<id>:progress = { visited: [s1..s7], done: 날짜 } 를 적는다
+  // 학습 기록: 엔진(ort-app/app.js)이 책별로 ort:<id>:progress = { visited: 연 섹션, solved: 다 푼 섹션, done: 7개를 다 푼 날짜 } 를 적는다
   function showProgress() {
     cards.forEach(function (c) {
       var p = null; try { p = JSON.parse(localStorage.getItem('ort:' + c.dataset.id + ':progress')); } catch (e) {}
-      var n = (p && p.visited && p.visited.length) || 0, done = !!(p && p.done) || n >= 7;
+      var n = (p && p.solved && p.solved.length) || 0, begun = !!(p && ((p.visited && p.visited.length) || n)), done = !!(p && p.done);
       var pr = c.querySelector('.prog');
       c.querySelector('.heart').hidden = !done;
-      pr.hidden = done || !n; pr.textContent = '진행 ' + n + '/7';
-      c.querySelector('.go').firstChild.nodeValue = done ? '다시 학습하기 ' : n ? '이어서 학습하기 ' : '학습 시작하기 ';
+      pr.hidden = done || !begun; pr.textContent = '진행 ' + n + '/7';
+      c.querySelector('.go').firstChild.nodeValue = done ? '다시 학습하기 ' : begun ? '이어서 학습하기 ' : '학습 시작하기 ';
     });
   }
   showProgress();
@@ -406,44 +406,46 @@ footer b{font-family:var(--serif);color:var(--navy);font-weight:600}
   var WRONG = '올바른 백업 파일 또는 코드가 아닙니다.';
 
   function keys() { var a = []; for (var i = 0; i < localStorage.length; i++) if (KEY.test(localStorage.key(i))) a.push(localStorage.key(i)); return a.sort(); }
-  // 기록 한 권: [연 섹션 비트, 완료 날짜 또는 '']
+  // 기록 한 권: [id, 연 섹션 비트, 완료 날짜 또는 '', 푼 섹션 비트]
   function readAll() {
     var out = [];
     keys().forEach(function (k) {
       var p = null; try { p = JSON.parse(localStorage.getItem(k)); } catch (e) {}
       if (!p) return;
-      var bits = IDS.reduce(function (n, s, i) { return n + (Array.isArray(p.visited) && p.visited.indexOf(s) >= 0 ? 1 << i : 0); }, 0);
+      var bits = toBits(p.visited), solved = toBits(p.solved);
       var done = DATE.test(p.done) ? p.done : '';
-      if (bits || done) out.push([KEY.exec(k)[1], bits, done]);
+      if (bits || solved || done) out.push([KEY.exec(k)[1], bits, done, solved]);
     });
     return out;
   }
+  function toBits(a) { return IDS.reduce(function (n, s, i) { return n + (Array.isArray(a) && a.indexOf(s) >= 0 ? 1 << i : 0); }, 0); }
   function sections(bits) { return IDS.filter(function (s, i) { return bits & (1 << i); }); }
   function check(list) { var s = JSON.stringify(list), n = 7; for (var i = 0; i < s.length; i++) n = (n * 31 + s.charCodeAt(i)) >>> 0; return n.toString(36); }
   function today() { var d = new Date(), z = function (n) { return ('0' + n).slice(-2); }; return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()); }
   function toFile(list) {
-    var books = {}; list.forEach(function (b) { books[b[0]] = { visited: sections(b[1]) }; if (b[2]) books[b[0]].done = b[2]; });
-    return JSON.stringify({ app: 'ponderreader', version: 1, date: today(), books: books, check: check(list) }, null, 2);
+    var books = {}; list.forEach(function (b) { books[b[0]] = { visited: sections(b[1]), solved: sections(b[3]) }; if (b[2]) books[b[0]].done = b[2]; });
+    return JSON.stringify({ app: 'ponderreader', version: 2, date: today(), books: books, check: check(list) }, null, 2);
   }
   function toCode(list) {
-    var b = {}; list.forEach(function (x) { b[x[0]] = x[2] ? [x[1], x[2]] : [x[1]]; });
-    return btoa(JSON.stringify({ v: 1, b: b, c: check(list) }));
+    var b = {}; list.forEach(function (x) { b[x[0]] = x[2] ? [x[1], x[3], x[2]] : [x[1], x[3]]; });
+    return btoa(JSON.stringify({ v: 2, b: b, c: check(list) }));
   }
   // 파일 내용이나 코드 → 기록 목록. 하나라도 이상하면 null (일부만 복원하지 않는다)
   function parse(text) {
     try {
       text = String(text).replace(/^\uFEFF/, '').trim();
       var o = JSON.parse(text.charAt(0) === '{' ? text : atob(text.replace(/\s+/g, '')));
-      var file = o.app === 'ponderreader' && o.version === 1, src = file ? o.books : o.v === 1 ? o.b : null;
-      if (!src || typeof src !== 'object' || Array.isArray(src)) return null;
+      var file = o.app === 'ponderreader', v = file ? o.version : o.v, src = file ? o.books : o.b;
+      if ((v !== 1 && v !== 2) || !src || typeof src !== 'object' || Array.isArray(src)) return null;
       var list = Object.keys(src).sort().map(function (id) {
-        var r = src[id], bits, done;
+        var r = src[id], bits, done, solved = 0;
+        var bad = function (a) { return !Array.isArray(a) || a.some(function (s) { return IDS.indexOf(s) < 0; }); };
         if (file) {
-          if (!Array.isArray(r.visited) || r.visited.some(function (s) { return IDS.indexOf(s) < 0; })) throw 0;
-          bits = IDS.reduce(function (n, s, i) { return n + (r.visited.indexOf(s) >= 0 ? 1 << i : 0); }, 0); done = r.done || '';
-        } else { bits = r[0]; done = r[1] || ''; }
-        if (!KEY.test('ort:' + id + ':progress') || bits !== (bits & 127) || (done && !DATE.test(done)) || (!bits && !done)) throw 0;
-        return [id, bits, done];
+          if (bad(r.visited) || (v === 2 && bad(r.solved))) throw 0;
+          bits = toBits(r.visited); solved = v === 2 ? toBits(r.solved) : 0; done = r.done || '';
+        } else { bits = r[0]; if (v === 2) solved = r[1]; done = r[v] || ''; }
+        if (!KEY.test('ort:' + id + ':progress') || bits !== (bits & 127) || (done && !DATE.test(done)) || solved !== (solved & 127) || (!bits && !solved && !done)) throw 0;
+        return v === 2 ? [id, bits, done, solved] : [id, bits, done];
       });
       return list.length && check(list) === (file ? o.check : o.c) ? list : null;
     } catch (e) { return null; }
@@ -454,11 +456,11 @@ footer b{font-family:var(--serif);color:var(--navy);font-weight:600}
     var wipe = function () { keys().forEach(function (k) { localStorage.removeItem(k); }); };
     try {
       wipe();
-      list.forEach(function (b) { var p = { visited: sections(b[1]) }; if (b[2]) p.done = b[2]; localStorage.setItem('ort:' + b[0] + ':progress', JSON.stringify(p)); });
+      list.forEach(function (b) { var p = { visited: sections(b[1]), solved: sections(b[3]) }; if (b[2]) p.done = b[2]; localStorage.setItem('ort:' + b[0] + ':progress', JSON.stringify(p)); });
       return true;
     } catch (e) { try { wipe(); old.forEach(function (x) { localStorage.setItem(x[0], x[1]); }); } catch (e2) {} return false; }
   }
-  function summary(list) { var d = list.filter(function (b) { return b[2] || b[1] === 127; }).length; return '학습 기록 ' + list.length + '권 (완료 ♥ ' + d + '권)'; }
+  function summary(list) { var d = list.filter(function (b) { return b[2]; }).length; return '학습 기록 ' + list.length + '권 (완료 ♥ ' + d + '권)'; }
 
   function open(d) { if (d.showModal) d.showModal(); else d.setAttribute('open', ''); }
   function close(d) { if (d.close) d.close(); else d.removeAttribute('open'); }
