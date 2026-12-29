@@ -803,7 +803,7 @@ function header() {
     nav);
 }
 
-// 홈 화면 책장의 [학습 완료 ✓]·진행 N/7 표시용: 연 섹션을 책별로 적고, 7개를 모두 열면 완료 날짜를 남긴다
+// 홈 화면 책장의 완료 하트·진행 N/7 표시용: 연 섹션을 책별로 적고, 7개를 모두 열면 완료 날짜를 남긴다
 function markProgress(id) {
   if (!BOOK_ID || !SECTIONS.some(s => s.id === id)) return;
   const k = `ort:${BOOK_ID}:progress`;

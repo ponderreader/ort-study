@@ -55,31 +55,17 @@ body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1
 .search input{width:100%;font:15px var(--sans);padding:11px 16px 11px 40px;border:1px solid var(--sand);border-radius:12px;background:#fff;color:var(--ink);outline:none;transition:.15s;box-shadow:inset 0 2px 5px rgba(27,42,74,.1)}
 .search input:focus{border-color:var(--coral);box-shadow:0 0 0 3px rgba(224,122,95,.15)}
 .search svg{position:absolute;left:14px;top:50%;width:17px;height:17px;transform:translateY(-50%);color:var(--mute)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:24px}
-.book{display:flex;flex-direction:column;background:#fff;border:1px solid var(--sand);border-radius:16px;overflow:hidden;text-decoration:none;color:inherit;box-shadow:inset 0 1px 0 #fff,0 2px 0 rgba(27,42,74,.07),0 8px 20px -8px rgba(27,42,74,.16);transition:transform .18s,box-shadow .18s,border-color .18s}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px}
+.book{display:flex;flex-direction:column;background:#fff;border:1px solid var(--sand);border-radius:16px;padding:16px;text-decoration:none;color:inherit;box-shadow:inset 0 1px 0 #fff,0 2px 0 rgba(27,42,74,.07),0 8px 20px -8px rgba(27,42,74,.16);transition:transform .18s,box-shadow .18s,border-color .18s}
 .book[hidden]{display:none}
 .book:hover,.book:focus-visible{border-color:var(--coral);transform:translateY(-3px);box-shadow:0 14px 32px rgba(27,42,74,.13);outline:none}
-.cover{aspect-ratio:16/10;padding:14px 14px 14px 26px;position:relative}
-.cover::before{content:"";position:absolute;left:0;top:0;bottom:0;width:12px;background:rgba(0,0,0,.14);box-shadow:inset -1px 0 0 rgba(255,255,255,.12)}
-.frame{height:100%;border:1px solid currentColor;outline:1px solid currentColor;outline-offset:-5px;border-radius:3px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;opacity:.95}
-.ico{width:46px;height:46px}
-.cv-top{font-family:var(--serif);font-size:13px;letter-spacing:.14em;text-transform:uppercase}
-.cv-bot{font-family:var(--serif2);font-style:italic;font-size:12px;opacity:.85}
-.cv-rule{width:38px;height:1px;background:currentColor;opacity:.7}
-.tone-navy{background:linear-gradient(160deg,var(--navy2),var(--navy));color:#E9D9C1}
-.tone-navy .ico{color:var(--coral)}
-.tone-coral{background:linear-gradient(160deg,#E88A70,var(--coral-d));color:#FFF4EA}
-.tone-sand{background:linear-gradient(160deg,#F1E7D6,#E3D5BF);color:var(--navy)}
-.tone-sand .ico{color:var(--coral-d)}
-.body{padding:18px 20px 20px;display:flex;flex-direction:column;flex:1}
-.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:26px}
+.row{display:flex;align-items:center;gap:8px;min-height:26px}
 .badge{font:600 12px/1 var(--sans);letter-spacing:.04em;padding:6px 10px;border-radius:999px;background:rgba(224,122,95,.12);color:var(--coral-d)}
-.done{white-space:nowrap;font:600 12px/1 var(--sans);padding:6px 10px;border-radius:999px;background:var(--navy);color:#F3E9DA;margin-left:auto}
+.heart{margin-left:auto;line-height:0;color:var(--coral)}
+.heart svg{width:24px;height:24px}
+.heart[hidden],.prog[hidden]{display:none}
 .prog{font-size:12px;white-space:nowrap;color:var(--mute);margin-left:auto}
-.book h3{font-family:var(--serif);color:var(--navy);font-size:22px;line-height:1.2;margin:12px 0 2px}
-.ko{margin:0;color:var(--mute);font-size:14px;min-height:1.4em}
-.meta{display:flex;align-items:center;gap:6px;margin:12px 0 18px;color:var(--navy);font-size:14px;font-weight:600}
-.meta svg{width:17px;height:17px;color:var(--coral)}
+.book h3{font-family:var(--serif);font-weight:700;color:var(--navy);font-size:21px;line-height:1.25;margin:10px 0 14px;overflow-wrap:break-word}
 .go{margin-top:auto;display:flex;align-items:center;justify-content:center;gap:6px;font:600 15px/1 var(--sans);padding:13px 16px;border-radius:12px;background:var(--coral);color:#fff;transition:background .15s;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 -3px 0 rgba(0,0,0,.14),0 4px 10px -4px rgba(201,100,74,.7)}
 .book:hover .go{background:var(--coral-d)}
 .empty{grid-column:1/-1;text-align:center;color:var(--mute);padding:48px 0}
@@ -93,8 +79,7 @@ footer b{font-family:var(--serif);color:var(--navy);font-weight:600}
   .shelf-head{margin-top:40px}.shelf-head h2{font-size:26px}
   .toolbar{flex-direction:column-reverse;flex-wrap:nowrap;align-items:stretch}.tabs{min-width:0}.search{flex:1 1 auto}
   .tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tab{flex:0 0 auto}
-  .grid{grid-template-columns:1fr 1fr;gap:14px}.body{padding:14px}.book h3{font-size:18px}.cover{aspect-ratio:4/3;padding:10px 10px 10px 20px}.frame{gap:6px}.cover::before{width:9px}
-  .cv-top{font-size:10px}.cv-bot{font-size:10px}.ico{width:34px;height:34px}.go{font-size:14px;padding:11px 10px}
+  .grid{grid-template-columns:1fr 1fr;gap:12px}.book{padding:12px}.book h3{font-size:18px;margin:8px 0 12px}.badge{padding:6px 8px}.go{font-size:14px;min-height:44px;padding:11px 6px;white-space:nowrap}
 }
 @media (max-width:380px){.grid{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -125,564 +110,204 @@ footer b{font-family:var(--serif);color:var(--navy);font-weight:600}
     <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="q" type="search" placeholder="책 제목 검색 (영어·한글)" aria-label="책 제목 검색"></label>
   </div>
   <div class="grid" id="grid"><a class="book" href="b/2026-12-29-ORTStage1-Look-at-Me-a1aa07d4bf/" data-stage="1" data-id="a1aa07d4bf" data-q="look at me 나를 봐요 stage 1">
-  <div class="cover tone-sand" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 36C12 20 22 11 37 11c0 15-9 25-25 25z"/><path d="M12 36l14-14"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>Look at Me</h3>
-    <p class="ko">나를 봐요</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>19 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>Look at Me</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-Hide-and-Seek-9a69863b87/" data-stage="1" data-id="9a69863b87" data-q="hide and seek 숨바꼭질 stage 1">
-  <div class="cover tone-navy" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 9l4.3 9 9.7 1.3-7 6.8 1.7 9.7L24 31.2l-8.7 4.6 1.7-9.7-7-6.8 9.7-1.3z"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>Hide and Seek</h3>
-    <p class="ko">숨바꼭질</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>18 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>Hide and Seek</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-Big-Feet-220b2fa468/" data-stage="1" data-id="220b2fa468" data-q="big feet 커다란 발 stage 1">
-  <div class="cover tone-coral" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 9l4.3 9 9.7 1.3-7 6.8 1.7 9.7L24 31.2l-8.7 4.6 1.7-9.7-7-6.8 9.7-1.3z"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>Big Feet</h3>
-    <p class="ko">커다란 발</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>15 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>Big Feet</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-Can-You-See-Me-861e962a29/" data-stage="1" data-id="861e962a29" data-q="can you see me? 내가 보이니? stage 1">
-  <div class="cover tone-sand" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 9l4.3 9 9.7 1.3-7 6.8 1.7 9.7L24 31.2l-8.7 4.6 1.7-9.7-7-6.8 9.7-1.3z"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>Can You See Me?</h3>
-    <p class="ko">내가 보이니?</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>23 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>Can You See Me?</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-Chips-Robot-56f854f0df/" data-stage="1" data-id="56f854f0df" data-q="chip&#39;s robot 칩의 로봇 stage 1">
-  <div class="cover tone-navy" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 9l4.3 9 9.7 1.3-7 6.8 1.7 9.7L24 31.2l-8.7 4.6 1.7-9.7-7-6.8 9.7-1.3z"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>Chip&#39;s Robot</h3>
-    <p class="ko">칩의 로봇</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>17 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>Chip&#39;s Robot</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-Fancy-Dress-8f37101581/" data-stage="1" data-id="8f37101581" data-q="fancy dress 멋진 분장 stage 1">
-  <div class="cover tone-sand" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="14"/><path d="M29.5 18.5l-3.3 7.7-7.7 3.3 3.3-7.7z"/><path d="M24 10v3M24 35v3M10 24h3M35 24h3"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>Fancy Dress</h3>
-    <p class="ko">멋진 분장</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>18 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>Fancy Dress</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-Floppys-Bone-6650fca31d/" data-stage="1" data-id="6650fca31d" data-q="floppy&#39;s bone 플로피의 뼈다귀 stage 1">
-  <div class="cover tone-coral" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 36C12 20 22 11 37 11c0 15-9 25-25 25z"/><path d="M12 36l14-14"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>Floppy&#39;s Bone</h3>
-    <p class="ko">플로피의 뼈다귀</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>12 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>Floppy&#39;s Bone</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-Go-Away-Cat-a781f58153/" data-stage="1" data-id="a781f58153" data-q="go away, cat 저리 가, 고양이야 stage 1">
-  <div class="cover tone-coral" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 36C12 20 22 11 37 11c0 15-9 25-25 25z"/><path d="M12 36l14-14"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>Go Away, Cat</h3>
-    <p class="ko">저리 가, 고양이야</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>13 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>Go Away, Cat</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-Go-Away-Floppy-398f739d0c/" data-stage="1" data-id="398f739d0c" data-q="go away, floppy 저리 가, 플로피 stage 1">
-  <div class="cover tone-sand" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 9l4.3 9 9.7 1.3-7 6.8 1.7 9.7L24 31.2l-8.7 4.6 1.7-9.7-7-6.8 9.7-1.3z"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>Go Away, Floppy</h3>
-    <p class="ko">저리 가, 플로피</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>18 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>Go Away, Floppy</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-Go-on-Mum-9391e03686/" data-stage="1" data-id="9391e03686" data-q="go on, mum! 힘내요, 엄마! stage 1">
-  <div class="cover tone-navy" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 9l4.3 9 9.7 1.3-7 6.8 1.7 9.7L24 31.2l-8.7 4.6 1.7-9.7-7-6.8 9.7-1.3z"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>Go on, Mum!</h3>
-    <p class="ko">힘내요, 엄마!</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>16 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>Go on, Mum!</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-Good-Dog-7c19ceb235/" data-stage="1" data-id="7c19ceb235" data-q="good dog 착한 개 stage 1">
-  <div class="cover tone-sand" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 9l4.3 9 9.7 1.3-7 6.8 1.7 9.7L24 31.2l-8.7 4.6 1.7-9.7-7-6.8 9.7-1.3z"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>Good Dog</h3>
-    <p class="ko">착한 개</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>18 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>Good Dog</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-Good-Old-Mum-56df98ce26/" data-stage="1" data-id="56df98ce26" data-q="good old mum 역시 우리 엄마 stage 1">
-  <div class="cover tone-navy" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="14"/><path d="M29.5 18.5l-3.3 7.7-7.7 3.3 3.3-7.7z"/><path d="M24 10v3M24 35v3M10 24h3M35 24h3"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>Good Old Mum</h3>
-    <p class="ko">역시 우리 엄마</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>18 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>Good Old Mum</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-Hit-and-Miss-bc8595530f/" data-stage="1" data-id="bc8595530f" data-q="hit and miss 맞히기와 빗나가기 stage 1">
-  <div class="cover tone-coral" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 14c-4-3-9-4-14-3v24c5-1 10 0 14 3 4-3 9-4 14-3V11c-5-1-10 0-14 3z"/><path d="M24 14v24"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>Hit and Miss</h3>
-    <p class="ko">맞히기와 빗나가기</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>14 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>Hit and Miss</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-Hook-a-Duck-147a04bc82/" data-stage="1" data-id="147a04bc82" data-q="hook a duck 오리를 낚아 봐 stage 1">
-  <div class="cover tone-coral" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 36C12 20 22 11 37 11c0 15-9 25-25 25z"/><path d="M12 36l14-14"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>Hook a Duck</h3>
-    <p class="ko">오리를 낚아 봐</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>14 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>Hook a Duck</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-Kippers-Diary-010e04aefd/" data-stage="1" data-id="010e04aefd" data-q="kipper&#39;s diary 키퍼의 일기 stage 1">
-  <div class="cover tone-coral" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 9l4.3 9 9.7 1.3-7 6.8 1.7 9.7L24 31.2l-8.7 4.6 1.7-9.7-7-6.8 9.7-1.3z"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>Kipper&#39;s Diary</h3>
-    <p class="ko">키퍼의 일기</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>26 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>Kipper&#39;s Diary</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-Look-After-Me-10540473b1/" data-stage="1" data-id="10540473b1" data-q="look after me 나를 돌봐 줘 stage 1">
-  <div class="cover tone-coral" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 9l4.3 9 9.7 1.3-7 6.8 1.7 9.7L24 31.2l-8.7 4.6 1.7-9.7-7-6.8 9.7-1.3z"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>Look After Me</h3>
-    <p class="ko">나를 돌봐 줘</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>13 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>Look After Me</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-Making-Faces-50e164a340/" data-stage="1" data-id="50e164a340" data-q="making faces 표정 짓기 stage 1">
-  <div class="cover tone-navy" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 36C12 20 22 11 37 11c0 15-9 25-25 25z"/><path d="M12 36l14-14"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>Making Faces</h3>
-    <p class="ko">표정 짓기</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>14 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>Making Faces</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-One-Wheel-f9851313ed/" data-stage="1" data-id="f9851313ed" data-q="one wheel 바퀴 하나 stage 1">
-  <div class="cover tone-navy" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="14"/><path d="M29.5 18.5l-3.3 7.7-7.7 3.3 3.3-7.7z"/><path d="M24 10v3M24 35v3M10 24h3M35 24h3"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>One Wheel</h3>
-    <p class="ko">바퀴 하나</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>18 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>One Wheel</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-Presents-for-Dad-c5837b613b/" data-stage="1" data-id="c5837b613b" data-q="presents for dad 아빠를 위한 선물 stage 1">
-  <div class="cover tone-coral" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 9l4.3 9 9.7 1.3-7 6.8 1.7 9.7L24 31.2l-8.7 4.6 1.7-9.7-7-6.8 9.7-1.3z"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>Presents for Dad</h3>
-    <p class="ko">아빠를 위한 선물</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>15 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>Presents for Dad</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-Push-7d67c97034/" data-stage="1" data-id="7d67c97034" data-q="push! 밀어! stage 1">
-  <div class="cover tone-navy" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 9l4.3 9 9.7 1.3-7 6.8 1.7 9.7L24 31.2l-8.7 4.6 1.7-9.7-7-6.8 9.7-1.3z"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>Push!</h3>
-    <p class="ko">밀어!</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>12 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>Push!</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-Reds-and-Blues-4c0db6f7bd/" data-stage="1" data-id="4c0db6f7bd" data-q="reds and blues 빨간 팀과 파란 팀 stage 1">
-  <div class="cover tone-navy" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 14c-4-3-9-4-14-3v24c5-1 10 0 14 3 4-3 9-4 14-3V11c-5-1-10 0-14 3z"/><path d="M24 14v24"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>Reds and Blues</h3>
-    <p class="ko">빨간 팀과 파란 팀</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>17 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>Reds and Blues</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-See-Me-Skip-acb66359de/" data-stage="1" data-id="acb66359de" data-q="see me skip 내가 줄넘기하는 걸 봐 stage 1">
-  <div class="cover tone-navy" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 9l4.3 9 9.7 1.3-7 6.8 1.7 9.7L24 31.2l-8.7 4.6 1.7-9.7-7-6.8 9.7-1.3z"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>See Me Skip</h3>
-    <p class="ko">내가 줄넘기하는 걸 봐</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>20 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>See Me Skip</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-Stuck-6a5d83ebdb/" data-stage="1" data-id="6a5d83ebdb" data-q="stuck! 꼼짝 못 해! stage 1">
-  <div class="cover tone-coral" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 14c-4-3-9-4-14-3v24c5-1 10 0 14 3 4-3 9-4 14-3V11c-5-1-10 0-14 3z"/><path d="M24 14v24"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>Stuck!</h3>
-    <p class="ko">꼼짝 못 해!</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>13 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>Stuck!</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-The-Bag-in-the-Bin-2315037e21/" data-stage="1" data-id="2315037e21" data-q="the bag in the bin 쓰레기통에 들어간 가방 stage 1">
-  <div class="cover tone-sand" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="14"/><path d="M29.5 18.5l-3.3 7.7-7.7 3.3 3.3-7.7z"/><path d="M24 10v3M24 35v3M10 24h3M35 24h3"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>The Bag in the Bin</h3>
-    <p class="ko">쓰레기통에 들어간 가방</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>15 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>The Bag in the Bin</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-The-Big-Red-Bus-a924d0e1b9/" data-stage="1" data-id="a924d0e1b9" data-q="the big red bus 커다란 빨간 버스 stage 1">
-  <div class="cover tone-coral" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 9l4.3 9 9.7 1.3-7 6.8 1.7 9.7L24 31.2l-8.7 4.6 1.7-9.7-7-6.8 9.7-1.3z"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>The Big Red Bus</h3>
-    <p class="ko">커다란 빨간 버스</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>19 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>The Big Red Bus</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-The-Box-of-Treasure-4765e599f7/" data-stage="1" data-id="4765e599f7" data-q="the box of treasure 보물 상자 stage 1">
-  <div class="cover tone-coral" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="24" r="7"/><circle cx="16" cy="24" r="2.2"/><path d="M23 24h17M34 24v6M39 24v4"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>The Box of Treasure</h3>
-    <p class="ko">보물 상자</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>13 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>The Box of Treasure</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-The-Headache-396c5af355/" data-stage="1" data-id="396c5af355" data-q="the headache 두통 stage 1">
-  <div class="cover tone-coral" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="14"/><path d="M29.5 18.5l-3.3 7.7-7.7 3.3 3.3-7.7z"/><path d="M24 10v3M24 35v3M10 24h3M35 24h3"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>The Headache</h3>
-    <p class="ko">두통</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>13 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>The Headache</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-The-Ice-Cream-62f33282a9/" data-stage="1" data-id="62f33282a9" data-q="the ice cream 아이스크림 stage 1">
-  <div class="cover tone-sand" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 9l4.3 9 9.7 1.3-7 6.8 1.7 9.7L24 31.2l-8.7 4.6 1.7-9.7-7-6.8 9.7-1.3z"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>The Ice Cream</h3>
-    <p class="ko">아이스크림</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>18 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>The Ice Cream</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-The-Lemon-Pip-11eb99c556/" data-stage="1" data-id="11eb99c556" data-q="the lemon pip 레몬 씨 stage 1">
-  <div class="cover tone-sand" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="14"/><path d="M29.5 18.5l-3.3 7.7-7.7 3.3 3.3-7.7z"/><path d="M24 10v3M24 35v3M10 24h3M35 24h3"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>The Lemon Pip</h3>
-    <p class="ko">레몬 씨</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>17 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>The Lemon Pip</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-The-Mud-Pie-01f9af7dac/" data-stage="1" data-id="01f9af7dac" data-q="the mud pie 진흙 파이 stage 1">
-  <div class="cover tone-sand" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 36C12 20 22 11 37 11c0 15-9 25-25 25z"/><path d="M12 36l14-14"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>The Mud Pie</h3>
-    <p class="ko">진흙 파이</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>20 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>The Mud Pie</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-The-Pet-Shop-37f827c5a9/" data-stage="1" data-id="37f827c5a9" data-q="the pet shop 반려동물 가게 stage 1">
-  <div class="cover tone-navy" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="14"/><path d="M29.5 18.5l-3.3 7.7-7.7 3.3 3.3-7.7z"/><path d="M24 10v3M24 35v3M10 24h3M35 24h3"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>The Pet Shop</h3>
-    <p class="ko">반려동물 가게</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>16 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>The Pet Shop</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-The-Sandcastle-fd87590f61/" data-stage="1" data-id="fd87590f61" data-q="the sandcastle 모래성 stage 1">
-  <div class="cover tone-navy" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 14c-4-3-9-4-14-3v24c5-1 10 0 14 3 4-3 9-4 14-3V11c-5-1-10 0-14 3z"/><path d="M24 14v24"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>The Sandcastle</h3>
-    <p class="ko">모래성</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>17 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>The Sandcastle</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-The-Tin-Can-Man-e3647de6b2/" data-stage="1" data-id="e3647de6b2" data-q="the tin can man 깡통 아저씨 stage 1">
-  <div class="cover tone-coral" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 36C12 20 22 11 37 11c0 15-9 25-25 25z"/><path d="M12 36l14-14"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>The Tin Can Man</h3>
-    <p class="ko">깡통 아저씨</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>24 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>The Tin Can Man</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-Too-Hot-5273d68b2e/" data-stage="1" data-id="5273d68b2e" data-q="too hot 너무 더워 stage 1">
-  <div class="cover tone-sand" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 14c-4-3-9-4-14-3v24c5-1 10 0 14 3 4-3 9-4 14-3V11c-5-1-10 0-14 3z"/><path d="M24 14v24"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>Too Hot</h3>
-    <p class="ko">너무 더워</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>17 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>Too Hot</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-What-Dogs-Like-ed3b7d3be9/" data-stage="1" data-id="ed3b7d3be9" data-q="what dogs like 개들이 좋아하는 것 stage 1">
-  <div class="cover tone-navy" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 14c-4-3-9-4-14-3v24c5-1 10 0 14 3 4-3 9-4 14-3V11c-5-1-10 0-14 3z"/><path d="M24 14v24"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>What Dogs Like</h3>
-    <p class="ko">개들이 좋아하는 것</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>13 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>What Dogs Like</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-What-a-Din-3c0f2fd217/" data-stage="1" data-id="3c0f2fd217" data-q="what a din! 정말 시끄러워! stage 1">
-  <div class="cover tone-coral" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 14c-4-3-9-4-14-3v24c5-1 10 0 14 3 4-3 9-4 14-3V11c-5-1-10 0-14 3z"/><path d="M24 14v24"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>What a Din!</h3>
-    <p class="ko">정말 시끄러워!</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>17 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>What a Din!</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-What-a-Mess-956788e8a5/" data-stage="1" data-id="956788e8a5" data-q="what a mess! 엉망진창이야! stage 1">
-  <div class="cover tone-coral" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="14"/><path d="M29.5 18.5l-3.3 7.7-7.7 3.3 3.3-7.7z"/><path d="M24 10v3M24 35v3M10 24h3M35 24h3"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>What a Mess!</h3>
-    <p class="ko">엉망진창이야!</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>14 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>What a Mess!</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-29-ORTStage1-Who-Did-That-09adfec360/" data-stage="1" data-id="09adfec360" data-q="who did that? 누가 그랬어? stage 1">
-  <div class="cover tone-coral" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="14"/><path d="M29.5 18.5l-3.3 7.7-7.7 3.3 3.3-7.7z"/><path d="M24 10v3M24 35v3M10 24h3M35 24h3"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>Who Did That?</h3>
-    <p class="ko">누가 그랬어?</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>14 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>Who Did That?</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-15-ORTStage1-At-the-Park-3190ca80d6/" data-stage="1" data-id="3190ca80d6" data-q="at the park 공원에서 stage 1">
-  <div class="cover tone-navy" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 40V26"/><path d="M24 8c-7 0-11 5-11 10 0 2 .6 3.6 1.6 4.9C11.8 24 10 26.6 10 29.5 10 33.6 13.4 37 17.5 37H30.5c4.1 0 7.5-3.4 7.5-7.5 0-2.9-1.8-5.5-4.6-6.6 1-1.3 1.6-2.9 1.6-4.9 0-5-4-10-11-10z"/><path d="M24 31l-5-4M24 27l5-4"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 1</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 1</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>At the Park</h3>
-    <p class="ko">공원에서</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>12 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 1</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>At the Park</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a>
 <a class="book" href="b/2026-12-21-ORTStage8-The-Kidnappers-be4bf08fe1/" data-stage="8" data-id="be4bf08fe1" data-q="the kidnappers 납치범들 stage 8">
-  <div class="cover tone-sand" aria-hidden="true"><div class="frame">
-    <span class="cv-top">PonderReader</span>
-    <svg class="ico" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="24" r="7"/><circle cx="16" cy="24" r="2.2"/><path d="M23 24h17M34 24v6M39 24v4"/></svg>
-    <span class="cv-rule"></span><span class="cv-bot">Reading Club · Stage 8</span>
-  </div></div>
-  <div class="body">
-    <div class="row"><span class="badge">Stage 8</span><span class="done" hidden>학습 완료 ✓</span><span class="prog" hidden></span></div>
-    <h3>The Kidnappers</h3>
-    <p class="ko">납치범들</p>
-    <p class="meta"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 7c-2-1.5-4.5-2-7-1.5v12c2.5-.5 5 0 7 1.5 2-1.5 4.5-2 7-1.5v-12c-2.5-.5-5 0-7 1.5zM12 7v12"/></svg>25 Expressions</p>
-    <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
-  </div>
+  <div class="row"><span class="badge">Stage 8</span><span class="prog" hidden></span><span class="heart" role="img" aria-label="학습 완료" title="학습 완료" hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21S3 15.2 3 8.9A4.9 4.9 0 0 1 12 6.2a4.9 4.9 0 0 1 9 2.7C21 15.2 12 21 12 21z"/></svg></span></div>
+  <h3>The Kidnappers</h3>
+  <span class="go">학습 시작하기 <span aria-hidden="true">→</span></span>
 </a><p class="empty" id="empty" hidden>찾는 책이 없어요. 다른 낱말로 찾아보세요.</p></div>
 </section>
 <footer><b>PonderReader</b> · 학습 기록은 이 기기(브라우저)에만 저장돼요.</footer>
@@ -707,13 +332,18 @@ footer b{font-family:var(--serif);color:var(--navy);font-weight:600}
   });
   q.addEventListener('input', apply);
   // 학습 기록: 엔진(ort-app/app.js)이 책별로 ort:<id>:progress = { visited: [s1..s7], done: 날짜 } 를 적는다
-  cards.forEach(function (c) {
-    var p = null; try { p = JSON.parse(localStorage.getItem('ort:' + c.dataset.id + ':progress')); } catch (e) {}
-    if (!p || !c.dataset.id) return;
-    var go = c.querySelector('.go');
-    if (p.done) { c.querySelector('.done').hidden = false; go.firstChild.nodeValue = '다시 학습하기 '; }
-    else if (p.visited && p.visited.length) { var pr = c.querySelector('.prog'); pr.hidden = false; pr.textContent = '진행 ' + p.visited.length + '/7'; go.firstChild.nodeValue = '이어서 학습하기 '; }
-  });
+  function showProgress() {
+    cards.forEach(function (c) {
+      var p = null; try { p = JSON.parse(localStorage.getItem('ort:' + c.dataset.id + ':progress')); } catch (e) {}
+      var n = (p && p.visited && p.visited.length) || 0, done = !!(p && p.done) || n >= 7;
+      var pr = c.querySelector('.prog');
+      c.querySelector('.heart').hidden = !done;
+      pr.hidden = done || !n; pr.textContent = '진행 ' + n + '/7';
+      c.querySelector('.go').firstChild.nodeValue = done ? '다시 학습하기 ' : n ? '이어서 학습하기 ' : '학습 시작하기 ';
+    });
+  }
+  showProgress();
+  window.addEventListener('pageshow', showProgress); // [뒤로]로 돌아왔을 때도 새로 표시
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 })();
 </script>
