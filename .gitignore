@@ -5,3 +5,5 @@ sheet.*
 *.png
 *.heic
 .env*
+!docs/ort-app/icon-*.png
+!docs/ort-app/apple-touch-icon.png

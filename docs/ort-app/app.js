@@ -264,6 +264,19 @@ document.addEventListener('pointerdown', () => { try { const a = TTS.player; if 
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
 let activeCapture = null;
+// 아이폰·아이패드(사파리·홈 화면 앱): 브라우저 음성 인식(webkitSpeechRecognition)이 녹음(MediaRecorder)과 마이크를 다투어
+// 녹음이 비거나 끊긴다 → 중계 서버(OpenAI)를 쓸 수 있으면 브라우저 인식은 끈다 (실시간 자막 대신 '듣고 있어요')
+const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+// 소리 크기 분석용 AudioContext 하나를 같이 쓴다. iOS는 터치(사용자 동작) 안에서 만들거나 resume해야 '실행 중'이 되므로
+// 첫 터치 때 미리 깨워 두고, 녹음할 때마다 다시 resume한다 (멈춘 채면 소리 크기가 모두 0 → 무음으로 잘못 막힘)
+const MIC_AC_CLASS = window.AudioContext || window.webkitAudioContext;
+let MIC_AC = null;
+function micAudioContext() {
+  if (!MIC_AC_CLASS) return null;
+  if (!MIC_AC || MIC_AC.state === 'closed') { try { MIC_AC = new MIC_AC_CLASS(); } catch { MIC_AC = null; } }
+  return MIC_AC;
+}
+document.addEventListener('pointerdown', () => { const ac = micAudioContext(); if (ac && ac.state !== 'running') ac.resume().catch(() => {}); }, { capture: true, passive: true });
 
 // 녹음 파일 → Cloudflare Worker 중계 → OpenAI 음성 인식(gpt-4o-mini-transcribe). API 키는 중계 서버에만 있다.
 // 오프라인이거나 중계가 실패하면 같은 녹음 동안 함께 돌린 브라우저 SpeechRecognition 결과로 대신한다.
@@ -325,11 +338,12 @@ async function startCapture({ onInterim, lang, alternatives = 1, target, hint, a
   mr.start(250);
 
   // 소리 크기(RMS)를 20ms마다 적어 둔다 → 쉼·강세 추정에 쓴다
-  const AC = window.AudioContext || window.webkitAudioContext;
-  let ac = null, iv = 0; const frames = [], pitches = [];
-  if (AC) {
+  const ac = micAudioContext();
+  let iv = 0, src = null; const frames = [], pitches = [];
+  if (ac) {
+    if (ac.state !== 'running') await Promise.race([ac.resume().catch(() => {}), sleep(600)]);
     // 20ms마다 소리 크기(RMS)와 음높이(Hz, 자기상관; 무성음·조용하면 0) → 쉼·강세·억양 분석
-    ac = new AC(); const src = ac.createMediaStreamSource(stream); const an = ac.createAnalyser();
+    src = ac.createMediaStreamSource(stream); const an = ac.createAnalyser();
     an.fftSize = 2048; src.connect(an); const buf = new Float32Array(an.fftSize); const sr = ac.sampleRate;
     iv = setInterval(() => {
       an.getFloatTimeDomainData(buf); let s = 0; for (let i = 0; i < buf.length; i++) s += buf[i] * buf[i];
@@ -358,6 +372,7 @@ async function startCapture({ onInterim, lang, alternatives = 1, target, hint, a
   };
   const finalText = () => finals.map(pick).join(' ').replace(/\s+/g, ' ').trim();
   let restarts = 0, lastStart = 0;
+  if (IOS && cloudSTT()) listening = false;
   const startRec = () => {
     rec = new SR(); rec.lang = lang || Voice.accent; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = alternatives;
     let endResolve; recDone = new Promise(r => { endResolve = r; });
@@ -382,7 +397,7 @@ async function startCapture({ onInterim, lang, alternatives = 1, target, hint, a
     lastStart = performance.now();
     try { rec.start(); } catch { endResolve(); }
   };
-  if (SR) startRec();
+  if (SR && listening) startRec();
   const t0 = performance.now();
 
   const cap = {
@@ -399,7 +414,9 @@ async function startCapture({ onInterim, lang, alternatives = 1, target, hint, a
         mr.stop();
       });
       stream.getTracks().forEach(t => t.stop());
-      clearInterval(iv); try { ac && ac.close(); } catch {}
+      clearInterval(iv); try { src && src.disconnect(); } catch {}
+      // 분석기가 한 번도 돌지 못했으면(소리 크기가 모두 0 — iOS에서 AudioContext가 멈춘 채) 무음 검사·끊어 읽기 분석을 건너뛴다
+      if (frames.length && frames.every(x => x === 0)) { frames.length = 0; pitches.length = 0; frameTimes.length = 0; }
       if (activeCapture === cap) activeCapture = null;
       const duration = (performance.now() - t0) / 1000;
       let transcript = finalText(), stt = 'browser', sttError = null, evs = events;
@@ -452,17 +469,20 @@ function recorderUI({ startLabel = '● 녹음 시작', stopLabel = '■ 정지 
     try {
       cap = await startCapture({ ...capture, onInterim: showLive });
     } catch (e) {
-      busy = false; toast('마이크를 쓸 수 없어요. 브라우저 주소창의 마이크 권한을 허용해 주세요.'); typedWrap.classList.remove('hidden'); return;
+      busy = false; toast(IOS ? '마이크를 쓸 수 없어요. 아이폰 설정 → Safari(또는 앱) → 마이크를 허용한 뒤 다시 눌러 주세요.' : '마이크를 쓸 수 없어요. 브라우저(주소창 자물쇠 → 사이트 설정)에서 마이크를 허용해 주세요.'); typedWrap.classList.remove('hidden'); return;
     }
     busy = false;
     cap.onPhase = () => { stopBtn.textContent = '알아듣는 중…'; };
     if (capture.autoStopMs) cap.vad.cb = () => stopBtn.onclick();
     live.textContent = SR || cloudSTT() ? (caption ? (capture.autoStopMs ? `🎙 듣고 있어요… 천천히 생각하며 말해도 돼요. 다 말하면 [말하기 완료]를 누르거나, ${capture.autoStopMs / 1000}초 동안 조용하면 자동으로 보내요.` : '🎙 듣고 있어요… 다 말하면 [말하기 완료]를 눌러요.') : '듣고 있어요…') : '녹음 중… (인터넷이 끊겨 있고 이 브라우저는 음성 인식이 없어 녹음만 돼요)';
     startBtn.classList.add('hidden'); stopBtn.classList.remove('hidden'); stopBtn.classList.add('recording');
+    stopBtn.dataset.armedAt = String(Date.now());
   };
   startBtn.onclick = start;
   stopBtn.onclick = async () => {
     if (!cap || stopBtn.disabled) return;
+    // 녹음 시작 직후 0.7초 안의 탭은 무시 (두 번 톡 눌러 바로 멈추는 오터치 방지; 자동 종료는 그대로)
+    if (!cap.vad.fired && Date.now() - +(stopBtn.dataset.armedAt || 0) < 700) return;
     stopBtn.disabled = true; stopBtn.textContent = '정리하는 중…';
     const r = await cap.stop();
     stopBtn.disabled = false; stopBtn.textContent = stopLabel; stopBtn.classList.add('hidden'); stopBtn.classList.remove('recording'); startBtn.classList.remove('hidden');

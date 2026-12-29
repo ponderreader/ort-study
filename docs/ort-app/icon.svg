@@ -1,1 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#fff9ef"/><path d="M96 150c56-26 112-26 160 10v236c-48-36-104-36-160-10z" fill="#3b82c4"/><path d="M416 150c-56-26-112-26-160 10v236c48-36 104-36 160-10z" fill="#ffc94d"/><circle cx="256" cy="118" r="34" fill="#2f9e5b"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#243659"/><stop offset="1" stop-color="#1B2A4A"/></linearGradient></defs>
+  <rect width="512" height="512" rx="112" fill="url(#g)"/>
+  <rect x="22" y="22" width="468" height="468" rx="94" fill="none" stroke="#E07A5F" stroke-opacity=".35" stroke-width="3"/>
+  <g transform="translate(0,-14)">
+  <text x="256" y="262" text-anchor="middle" font-family="Georgia,'Times New Roman',serif" font-weight="700" font-size="176" letter-spacing="-4" fill="#FAF7F2">PR</text>
+  <rect x="211" y="286" width="90" height="7" rx="3.5" fill="#E07A5F"/>
+  <path d="M250 338C214 316 168 312 126 322v80c42-10 88-6 124 16z" fill="#FAF7F2"/>
+  <path d="M262 338c36-22 82-26 124-16v80c-42-10-88-6-124 16z" fill="#FAF7F2"/>
+  <path d="M146 344c30-6 62-3 88 9M146 366c30-6 62-3 88 9M278 353c26-12 58-15 88-9M278 375c26-12 58-15 88-9" stroke="#D9CBB6" stroke-width="5" stroke-linecap="round" fill="none"/>
+  <path d="M296 330h22v66l-11-11-11 11z" fill="#E07A5F"/>
+  </g>
+</svg>
