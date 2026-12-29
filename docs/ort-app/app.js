@@ -762,9 +762,15 @@ const SECTIONS = [
 ];
 let current = null, cleanup = [];
 // 로고 파일은 이 스크립트(ort-app/app.js) 옆에 있다
-const LOGO_URL = new URL('logo-mark.svg', document.currentScript ? document.currentScript.src : location.href).href;
+const LOGO_URL = new URL('logo-lockup.svg', document.currentScript ? document.currentScript.src : location.href).href;
 const allSentences = () => BOOK.pages.flatMap(p => p.sentences.map(s => ({ ...s, page: p.page })));
 
+// 책장(홈)으로 돌아가는 버튼 — 머리띠 오른쪽 끝, 비밀번호 화면 오른쪽 위
+function shelfLink() {
+  const icon = h('span', { class: 'shelf-ico', 'aria-hidden': 'true' });
+  icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16M9 4v16M14 5l5 15M2 21h20"/></svg>';
+  return h('a', { class: 'shelf-btn', href: '../../', 'aria-label': '책장으로 돌아가기' }, icon, '책장');
+}
 function header() {
   const m = BOOK.meta;
   const accentSeg = h('div', { class: 'seg', title: '발음' },
@@ -782,7 +788,8 @@ function header() {
     h('div', { class: 'top-row' },
       h('a', { class: 'home-logo', href: '../../', title: '책장으로', 'aria-label': 'PonderReader 책장으로' }, h('img', { src: LOGO_URL, alt: '' })),
       h('h1', { class: 'book-title' }, m.title, ' ', h('span', { class: 'pill' }, `ORT Stage ${m.stage}`), h('small', null, m.titleKo || '')),
-      bar),
+      bar,
+      shelfLink()),
     nav);
 }
 
@@ -2004,7 +2011,7 @@ function gate(enc, msg) {
     catch { err.textContent = '비밀번호가 맞지 않아요.'; }
   };
   inp.onkeydown = e => { if (e.key === 'Enter') go(); };
-  document.body.append(h('div', { class: 'gate' }, h('div', { class: 'card' }, h('img', { class: 'gate-logo', src: LOGO_URL, alt: '' }), h('h2', null, 'PonderReader'), h('p', { class: 'mute' }, '선생님께 받은 비밀번호를 입력하세요. 한 번 입력하면 이 기기에서는 다시 묻지 않아요.'), inp, h('button', { class: 'btn ink', type: 'button', onclick: go }, '열기'), err)));
+  document.body.append(h('div', { class: 'gate-top' }, shelfLink()), h('div', { class: 'gate' }, h('div', { class: 'card' }, h('img', { class: 'gate-logo', src: LOGO_URL, alt: '' }), h('h2', null, 'PonderReader'), h('p', { class: 'mute' }, '선생님께 받은 비밀번호를 입력하세요. 한 번 입력하면 이 기기에서는 다시 묻지 않아요.'), inp, h('button', { class: 'btn ink', type: 'button', onclick: go }, '열기'), err)));
   inp.focus();
 }
 async function start(book) {

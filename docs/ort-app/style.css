@@ -264,19 +264,26 @@ main{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
 }
 
 /* ── PonderReader 음각·양각 테마 (2026-12-29) ── */
-.top{background:var(--ink);color:var(--cream);border-bottom:0;box-shadow:0 1px 0 rgba(255,255,255,.08),0 6px 16px rgba(10,18,36,.28)}
-.home-logo{flex:0 0 auto;display:block;line-height:0}
-.home-logo img{height:52px;width:auto}
-.book-title{flex:1 1 200px}
-.book-title small,.top .voice-name,.top .mute{color:#C4CADA}
-.top .pill{background:rgba(224,122,95,.2);color:#FFB9A5}
-.top .seg{background:#121E38;border-color:#0F1A32;border-radius:12px;padding:3px;gap:2px;box-shadow:inset 0 2px 5px rgba(0,0,0,.45),0 1px 0 rgba(255,255,255,.1)}
-.top .seg button{border-radius:9px;color:#E6E0D4}
-.top .seg button.on{background:var(--cream);color:var(--ink);box-shadow:var(--key)}
+.top{background:var(--cream);color:var(--ink);border-bottom:1px solid var(--line);box-shadow:0 6px 16px -10px rgba(27,42,74,.3)}
+.home-logo{flex:0 0 auto;display:block;line-height:0;border-radius:15px;box-shadow:0 2px 0 rgba(27,42,74,.12),0 8px 16px -8px rgba(27,42,74,.5)}
+.home-logo img{height:86px;width:86px}
+.book-title{flex:1 1 180px;min-width:0}
+.book-title small,.top .voice-name,.top .mute{color:var(--mute)}
+.top .pill{background:var(--sun-soft);color:#9C422D}
+.top .seg{background:#F0E9DC;border-color:var(--line);border-radius:12px;padding:3px;gap:2px;box-shadow:var(--in)}
+.top .seg button{border-radius:9px;color:var(--ink)}
+.top .seg button.on{background:var(--ink);color:var(--cream);box-shadow:var(--key-dark)}
+.voicebar{order:3;flex:1 1 100%}
+.shelf-btn{order:2;flex:0 0 auto;margin-left:auto;display:inline-flex;align-items:center;gap:7px;min-height:46px;padding:0 18px;border-radius:999px;background:linear-gradient(180deg,#2A3D66,#1B2A4A);color:var(--cream);font-weight:600;font-size:15px;line-height:1;text-decoration:none;white-space:nowrap;box-shadow:var(--key-dark)}
+.shelf-ico{display:block;width:19px;height:19px;color:#FF9F86}
+.shelf-ico svg{display:block;width:100%;height:100%}
+.shelf-btn:active{transform:translateY(1px);box-shadow:var(--in)}
+.gate-top{display:flex;justify-content:flex-end;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 0}
+.gate-top+.gate{margin-top:6vh}
 .nav{gap:8px;padding-top:2px;padding-bottom:12px}
-.nav button{border-radius:12px;background:#26385E;border-color:#35497A;color:#F3EDE2;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -3px 0 rgba(0,0,0,.25)}
-.nav button .n{background:rgba(255,255,255,.14)}
-.nav button.on{background:var(--coral);border-color:var(--coral);color:var(--ink);box-shadow:inset 0 2px 5px rgba(0,0,0,.22)}
+.nav button{border-radius:12px;background:#fff;border-color:var(--line);color:var(--ink);box-shadow:var(--key)}
+.nav button .n{background:var(--sky-soft)}
+.nav button.on{background:var(--coral);border-color:var(--coral);color:var(--ink);box-shadow:inset 0 2px 5px rgba(0,0,0,.2)}
 .nav button.on .n{background:var(--cream);color:var(--ink)}
 .sec-head h2{color:var(--ink);text-shadow:0 1px 0 #fff}
 
@@ -305,10 +312,12 @@ textarea:focus,input[type=text]:focus{border-color:var(--coral)}
 .chunked .sl{color:var(--coral)}
 .sent.now{border-color:var(--coral)}
 .scard:hover,.scard.now{border-color:var(--coral);background:var(--sun-soft)}
-.gate-logo{height:120px;width:auto;margin:0 auto 6px;display:block;background:var(--ink);border-radius:16px;padding:12px 18px;box-shadow:var(--key-dark)}
+.gate-logo{height:132px;width:132px;margin:0 auto 10px;display:block;border-radius:26px;box-shadow:var(--key-dark)}
 @media (max-width:640px){
-  .home-logo img{height:42px}
+  .home-logo img{height:72px;width:72px}
+  .top-row{column-gap:10px}
+  .shelf-btn{padding:0 14px}
   .voicebar{gap:6px}
   .top .seg button{padding:6px 9px;min-width:40px}
-  .book-title{flex:1 1 0;min-width:0}
+  .book-title{flex:1 1 0;min-width:0;overflow-wrap:anywhere}
 }
