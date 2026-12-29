@@ -803,60 +803,16 @@ function header() {
     nav);
 }
 
-// 홈 화면 책장의 완료 하트·진행 N/7 표시용 기록: ort:<id>:progress = { visited: 연 섹션, solved: 다 푼 섹션, done: 7개를 다 푼 날짜 }
-// 하트는 열기만 해서는 붙지 않는다. 섹션마다 아래 항목에 모두 답해야 solved가 된다 (틀려도 답했으면 인정, 틀린 것은 복습으로 간다)
-const NEED = {
-  s1: { ids: () => (BOOK.compose || []).map(c => c.id), hint: '[표현 활용] 문장을 모두 제출하면 완료' },
-  s2: { ids: () => { const all = allSentences().filter(s => s.text).map(s => s.id), pick = (BOOK.fluency || []).map(f => f.id).filter(id => all.includes(id)); return pick.length ? pick : all; }, hint: '[유창하게 읽기] 문장을 모두 녹음하면 완료' },
-  s3: { ids: () => (BOOK.comprehension || []).map(q => q.id), hint: '문제마다 답을 쓰고 [확인]을 누르면 완료' },
-  s4: { ids: () => FRAMES[frameFor()].fields.map(f => f[0]), hint: '요약 칸을 모두 쓰면 완료' },
-  s5: { ids: () => allSentences().filter(s => s.dictation && /\[\[/.test(s.dictation)).map(s => s.id), hint: '빈칸을 모두 쓰고 [자동 채점]을 누르면 완료' },
-  s6: { ids: () => (BOOK.speaking || []).map(s => s.id), hint: 'AI 선생님의 질문에 모두 대답하면 완료' },
-  s7: { ids: () => ['quiz'], hint: '[음성 복습 퀴즈]를 끝까지 풀면 완료' },
-};
-const hasWord = s => /[a-z]{2}/i.test(s || '');
-function readProgress() { try { return JSON.parse(localStorage.getItem(`ort:${BOOK_ID}:progress`)) || {}; } catch { return {}; } }
-function saveProgress(p) { try { localStorage.setItem(`ort:${BOOK_ID}:progress`, JSON.stringify(p)); } catch {} }
+// 홈 화면 책장의 완료 하트·진행 N/7 표시용: 연 섹션을 책별로 적고, 7개를 모두 열면 완료 날짜를 남긴다
 function markProgress(id) {
   if (!BOOK_ID || !SECTIONS.some(s => s.id === id)) return;
-  const p = readProgress();
-  if ((p.visited || []).includes(id)) return;
-  p.visited = [...(p.visited || []), id]; saveProgress(p);
-}
-const solvedIds = sec => ((State.data.solved || {})[sec] || []);
-// 섹션 sec의 문항 ids에 답했다고 적는다. 그 섹션을 다 풀었으면 solved, 7개를 다 풀었으면 done까지
-function solve(sec, ...ids) {
-  const all = State.data.solved ||= {};
-  all[sec] = [...new Set([...(all[sec] || []), ...ids])]; State.save();
-  const p = readProgress(), solved = p.solved || [];
-  if (!solved.includes(sec) && NEED[sec].ids().every(id => all[sec].includes(id))) {
-    p.solved = [...solved, sec];
-    if (!p.done && SECTIONS.every(s => p.solved.includes(s.id))) { p.done = new Date().toISOString().slice(0, 10); toast('♥ 7단계를 모두 풀었어요! 책장에 하트가 붙었어요.'); }
-    saveProgress(p);
-  }
-  solveStatus();
-}
-function solveStatus() {
-  const el = $('#solve-status'); if (!el || !NEED[current]) return;
-  const ids = NEED[current].ids(), n = ids.filter(id => solvedIds(current).includes(id)).length, ok = (readProgress().solved || []).includes(current);
-  el.classList.toggle('ok', ok); el.textContent = ok ? '✓ 이 섹션을 다 풀었어요' : `${n}/${ids.length} · ${NEED[current].hint}`;
-}
-// 이 규칙이 생기기 전(2026-12-29 이전)에 이미 푼 것: 남아 있는 답·녹음 기록으로 한 번만 채워 준다
-async function backfillSolved() {
-  if (State.data.solved) return;
-  const logs = (await DB.all(BOOK_ID)).filter(x => x.kind === 'log'), G = g => State.data[g] || {};
-  const blanks = Object.fromEntries(allSentences().map(s => [s.id, (String(s.dictation || '').match(/\[\[/g) || []).length]));
-  const old = {
-    s1: Object.keys(G('compose')).filter(k => hasWord(G('compose')[k])),
-    s2: MISTAKES.filter(m => m.type === 'fluency').map(m => String(m.ref).replace(/^s:/, '')),
-    s3: Object.keys(G('comp')).filter(k => hasWord(G('comp')[k].text) || G('comp')[k].choice != null),
-    s4: Object.keys(G('summary')).filter(k => hasWord(G('summary')[k])),
-    s5: Object.keys(G('dict')).filter(k => blanks[k] && Array.from({ length: blanks[k] }).every((_, i) => String(G('dict')[k][i] || '').trim())),
-    s6: logs.filter(x => x.sec === 6 && x.role === 'student' && !x.shadow).map(x => x.ref),
-    s7: logs.some(x => x.sec === 7 && x.role === 'ai' && x.text === QUIZ_END) ? ['quiz'] : [],
-  };
-  State.data.solved = {}; State.save();
-  for (const [sec, ids] of Object.entries(old)) if (ids.length) solve(sec, ...ids);
+  const k = `ort:${BOOK_ID}:progress`;
+  let p; try { p = JSON.parse(localStorage.getItem(k)) || {}; } catch { p = {}; }
+  const visited = [...new Set([...(p.visited || []), id])];
+  if (visited.length === (p.visited || []).length) return;
+  p.visited = visited;
+  if (!p.done && SECTIONS.every(s => visited.includes(s.id))) p.done = new Date().toISOString().slice(0, 10);
+  try { localStorage.setItem(k, JSON.stringify(p)); } catch {}
 }
 function show(id) {
   Voice.stop(); if (activeCapture) activeCapture.stop();
@@ -867,8 +823,7 @@ function show(id) {
   const sec = SECTIONS.find(s => s.id === id) || SECTIONS[0];
   const main = $('main'); main.innerHTML = '';
   const i = SECTIONS.indexOf(sec);
-  main.append(h('div', { class: 'sec-head' }, h('h2', null, `${i + 1}. ${sec.name}`), h('span', { class: 'solve-status', id: 'solve-status', role: 'status' })));
-  solveStatus();
+  main.append(h('div', { class: 'sec-head' }, h('h2', null, `${i + 1}. ${sec.name}`)));
   sec.render(main);
   window.scrollTo({ top: 0 });
 }
@@ -1016,7 +971,6 @@ function s1Use(root) {
       if (!text) { out.append(h('div', { class: 'fb info' }, '먼저 문장을 써 주세요.')); return; }
       tries.n++;
       const r = analyzeCompose(c, text);
-      if (hasWord(text)) solve('s1', c.id);
       const box = h('div', { class: 'fb ' + (r.level === 'retry' ? 'bad' : 'good') });
       if (r.level === 'perfect') box.append(h('div', { class: 'ok' }, '✓ 완벽해요!'));
       else if (r.level === 'good') box.append(h('div', { class: 'ok' }, '✓ 정답이에요! 모범 답안과 낱말이 조금 달라도 맞는 문장이에요.'));
@@ -1482,7 +1436,6 @@ function fluencyFeedback(tokens, r) {
 }
 // 문장별 문제점 → 복습(섹션 7)으로. 문제없이 읽은 문장은 '다시 해서 맞음' 처리
 async function recordFluency(sents, sentOfTok, tokens, r) {
-  solve('s2', ...sents.map(s => s.id));
   for (const [si, s] of sents.entries()) {
     const idx = tokens.map((t, i) => i).filter(i => sentOfTok[i] === si);
     const miss = idx.filter(i => r.tokState[i].st === 'miss').map(i => tokens[i].text);
@@ -1610,7 +1563,6 @@ function s3Questions(root, qs) {
       h('div', { class: 'row' }, h('button', { class: 'btn ink', type: 'button', onclick: async () => {
         showAuto();
         const ok = s3Auto(q); const s = State.get('comp', q.id, {});
-        if (ok != null && (hasWord(s.text) || s.choice != null)) solve('s3', q.id);
         if (ok === false) await addMistake({ sec: 3, type: 'comprehension', ref: q.id, wrong: q.choices ? q.choices[s.choice] : s.text, right: q.answer, note: q.q });
         if (ok) await markFixed('comprehension', q.id);
       } }, '확인')),
@@ -1681,7 +1633,7 @@ function s4Form(root, fr, answer) {
     const e = ex[k] || {};
     const body = answer
       ? h('div', null, enKo(h('div', { class: 'en' }, e.example || '—'), e.exampleKo), State.get('summary', k, '') ? h('div', { class: 'small mute', style: 'margin-top:6px' }, '내 답: ', State.get('summary', k, '')) : null)
-      : h('textarea', { placeholder: q, oninput: ev => State.set('summary', k, ev.target.value), onchange: ev => { if (hasWord(ev.target.value)) solve('s4', k); } }, State.get('summary', k, ''));
+      : h('textarea', { placeholder: q, oninput: ev => State.set('summary', k, ev.target.value) }, State.get('summary', k, ''));
     grid.append(h('div', { class: 'frame-box' },
       h('h4', null, fr === 'plot' ? h('span', { class: 'step' }, i + 1) : null, en, ' ', h('span', { class: 'mute small' }, ko)),
       answer ? null : h('div', { class: 'q' }, q), body));
@@ -1735,9 +1687,6 @@ function s5Dictate(root) {
     result.append(h('div', { class: 'fb ' + (wrongs.length ? 'bad' : 'good') },
       h('b', null, `${inputs.length}개 중 ${right}개 맞았어요.`),
       wrongs.length ? h('div', null, '빨간 칸을 다시 듣고 고쳐 써 보세요. 고친 뒤 [자동 채점]을 또 누르면 돼요.') : h('div', { class: 'ok' }, '✓ 모두 맞았어요! 훌륭해요.')));
-    // 빈칸을 모두 채워 채점한 문장만 '푼 것'으로 본다
-    const filled = rows.filter(s => inputs.filter(x => x.s === s).every(x => x.inp.value.trim())).map(s => s.id);
-    if (filled.length) solve('s5', ...filled);
     const firstWrong = wrongs[0]; if (firstWrong) firstWrong.inp.focus();
   };
   root.append(card, h('div', { class: 'row' }, h('button', { class: 'btn ink', type: 'button', onclick: grade }, '자동 채점'),
@@ -1784,7 +1733,6 @@ function feedbackBox(f, { hide = false } = {}) {
 }
 // 질문 → 대답 녹음 → 피드백 → 따라 말하기 → 다음. 섹션 6·7이 같이 쓴다
 // hideAnswer(섹션 7): 바른 답을 숨겨 두고, 학생이 [바른 답 보기]를 누르면 들려주고 따라 말하게 한다
-const QUIZ_END = 'Great job! You answered all the questions.';
 function conversation(root, { sec, items, intro, askText = it => it.q, checker, hideAnswer = false }) {
   const session = Date.now();
   const chat = h('div', { class: 'chat' });
@@ -1795,8 +1743,7 @@ function conversation(root, { sec, items, intro, askText = it => it.q, checker, 
   async function ask() {
     ctrl.innerHTML = '';
     if (i >= items.length) {
-      if (sec === 7 && items.length) solve('s7', 'quiz');
-      const end = QUIZ_END;
+      const end = 'Great job! You answered all the questions.';
       bubble('ai', h('div', { class: 'en' }, end), h('div', { class: 'ko show' }, '모든 질문에 답했어요! 기록은 [기록] 탭에 저장됐어요.'));
       await addLog({ sec, session, role: 'ai', text: end }); Voice.speak(end);
       ctrl.append(h('button', { class: 'btn sky', type: 'button', onclick: () => { chat.innerHTML = ''; i = 0; ask(); } }, '처음부터 다시'));
@@ -1892,8 +1839,8 @@ async function historyView(root, sec, { hide = false } = {}) {
 function renderS6(root) {
   const items = (BOOK.speaking || []).map(s => ({
     ...s, ref: s.id,
-    onWrong: (said, f) => { solve('s6', s.id); return addMistake({ sec: 6, type: 'speaking', ref: s.id, wrong: said, right: s.answer, note: f.fix[0] || s.q }); },
-    onRight: () => { solve('s6', s.id); return markFixed('speaking', s.id); },
+    onWrong: (said, f) => addMistake({ sec: 6, type: 'speaking', ref: s.id, wrong: said, right: s.answer, note: f.fix[0] || s.q }),
+    onRight: () => markFixed('speaking', s.id),
   }));
   subTabs(root, [
     { name: 'AI와 대화하기', render: r => conversation(r, { sec: 6, items, intro: h('p', { class: 'mute' }, 'AI 선생님이 책 내용을 영어로 물어봐요. 마이크로 대답하면 바로 피드백을 주고, 자연스러운 문장을 따라 말하게 도와줘요.'), checker: speakFeedback }) },
@@ -2091,7 +2038,6 @@ async function start(book) {
   }
   State.load(BOOK_ID);
   await loadMistakes();
-  await backfillSolved().catch(() => {});
   document.body.innerHTML = '';
   document.body.append(header(), h('main'),
     h('footer', { class: 'credit' }, '채점은 영국식·미국식 철자를 모두 정답으로 봐요 (Mum/Mom, colour/color …)'));

@@ -323,7 +323,3 @@ textarea:focus,input[type=text]:focus{border-color:var(--coral)}
   .top .seg button{padding:6px 8px;min-width:40px}
   .book-title{flex:1 1 0;min-width:0;overflow-wrap:anywhere}
 }
-
-/* 섹션 제목 옆: 몇 문제를 풀었는지 */
-.solve-status{font-size:14px;color:var(--mute);word-break:keep-all}
-.solve-status.ok{font-weight:600;color:var(--leaf)}
