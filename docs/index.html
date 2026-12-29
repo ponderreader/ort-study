@@ -34,9 +34,10 @@ body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1
 .titles h1{font-weight:700}
 .titles h1 em{color:var(--coral)}
 .titles .slogan{font-size:clamp(16px,2.6vw,24px);line-height:1.35;margin:0;color:var(--navy)}
-.titles .sub{color:var(--mute);font-size:14px;margin:8px 0 0}
 /* 5단계 학습 흐름 */
-.steps{list-style:none;margin:28px auto 0;padding:0;display:flex;align-items:stretch;gap:8px}
+.flow-title{display:flex;align-items:center;justify-content:center;gap:16px;margin:34px 0 0;font:600 20px/1.45 var(--sans);color:var(--navy);text-align:center;word-break:keep-all;text-wrap:balance}
+.flow-title::before,.flow-title::after{content:"";flex:0 1 56px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--coral),var(--gold))}
+.steps{list-style:none;margin:16px auto 0;padding:0;display:flex;align-items:stretch;gap:8px}
 .step{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;background:var(--beige);border:1px solid var(--sand);border-radius:14px;padding:16px 8px;box-shadow:inset 0 1px 0 #fff,inset 0 -2px 0 rgba(27,42,74,.07),0 10px 24px -12px rgba(27,42,74,.3)}
 .step .num{font-family:var(--serif);font-weight:700;font-size:20px;line-height:1;color:var(--coral)}
 .step b{color:var(--navy);font-size:16px;font-weight:600;word-break:keep-all}
@@ -85,10 +86,10 @@ body{background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1
 footer{margin:72px 0 0;padding:28px 0 40px;border-top:1px solid var(--sand);color:var(--mute);font-size:13px;text-align:center}
 footer b{font-family:var(--serif);color:var(--navy);font-weight:600}
 /* 태블릿 */
-@media (max-width:720px){.steps{flex-direction:column;gap:4px;margin-top:20px}.step{flex-direction:row;justify-content:flex-start;gap:14px;padding:13px 18px}.arrow{justify-content:center;transform:rotate(90deg);height:14px;font-size:14px}}
+@media (max-width:720px){.steps{flex-direction:column;gap:4px;margin-top:14px}.flow-title{font-size:17px;margin-top:22px;gap:10px}.flow-title::before,.flow-title::after{flex-basis:20px;flex-shrink:0}.step{flex-direction:row;justify-content:flex-start;gap:14px;padding:13px 18px}.arrow{justify-content:center;transform:rotate(90deg);height:14px;font-size:14px}}
 /* 스마트폰 */
 @media (max-width:600px){
-  .wrap{padding:0 16px}.masthead .wrap{gap:14px;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:16px}.logo-badge{width:108px;height:108px}.titles h1{font-size:clamp(24px,7.6vw,40px)}.titles .slogan{font-size:14px}.masthead .titles{flex:1 1 0}.titles .sub{font-size:12.5px;margin-top:6px}.hero::after{inset:10px 10px 76px}
+  .wrap{padding:0 16px}.masthead .wrap{gap:14px;padding-top:max(16px,env(safe-area-inset-top));padding-bottom:16px}.logo-badge{width:108px;height:108px}.titles h1{font-size:clamp(24px,7.6vw,40px)}.titles .slogan{font-size:14px}.masthead .titles{flex:1 1 0}.hero::after{inset:10px 10px 76px}
   .shelf-head{margin-top:40px}.shelf-head h2{font-size:26px}
   .toolbar{flex-direction:column-reverse;flex-wrap:nowrap;align-items:stretch}.tabs{min-width:0}.search{flex:1 1 auto}
   .tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.tabs::-webkit-scrollbar{display:none}.tab{flex:0 0 auto}
@@ -112,10 +113,10 @@ footer b{font-family:var(--serif);color:var(--navy);font-weight:600}
   <div class="titles">
     <h1>Ponder<em>Reader</em></h1>
     <p class="slogan">Read Deeply, Think Clearly, Speak Confidently</p>
-    <p class="sub">Oxford Reading Tree 원서를 읽고, 생각하고, 영어로 말해요.</p>
   </div>
 </div></header>
 <div class="wrap">
+<h2 class="flow-title">원서를 읽고, 생각하고, 영어로 말하는 학습법</h2>
 <ol class="steps"><li class="step"><span class="num">01</span><b>표현익히기</b></li><li class="arrow" aria-hidden="true">→</li><li class="step"><span class="num">02</span><b>낭독하기</b></li><li class="arrow" aria-hidden="true">→</li><li class="step"><span class="num">03</span><b>질문에 답하기</b></li><li class="arrow" aria-hidden="true">→</li><li class="step"><span class="num">04</span><b>요약하기</b></li><li class="arrow" aria-hidden="true">→</li><li class="step"><span class="num">05</span><b>AI와 대화하기</b></li></ol>
 <section>
   <div class="shelf-head"><div><h2>Bookshelf</h2><p>책을 골라 학습을 시작해요 · 모두 <span id="count">2</span>권</p></div></div>
