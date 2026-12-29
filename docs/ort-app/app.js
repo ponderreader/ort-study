@@ -761,6 +761,8 @@ const SECTIONS = [
   { id: 's7', name: '복습', render: renderS7 },
 ];
 let current = null, cleanup = [];
+// 로고 파일은 이 스크립트(ort-app/app.js) 옆에 있다
+const LOGO_URL = new URL('logo-mark.svg', document.currentScript ? document.currentScript.src : location.href).href;
 const allSentences = () => BOOK.pages.flatMap(p => p.sentences.map(s => ({ ...s, page: p.page })));
 
 function header() {
@@ -778,6 +780,7 @@ function header() {
   const nav = h('nav', { class: 'nav' }, ...SECTIONS.map((s, i) => h('button', { type: 'button', 'data-id': s.id, onclick: () => show(s.id) }, h('span', { class: 'n' }, i + 1), s.name)));
   return h('header', { class: 'top' },
     h('div', { class: 'top-row' },
+      h('a', { class: 'home-logo', href: '../../', title: '책장으로', 'aria-label': 'PonderReader 책장으로' }, h('img', { src: LOGO_URL, alt: '' })),
       h('h1', { class: 'book-title' }, m.title, ' ', h('span', { class: 'pill' }, `ORT Stage ${m.stage}`), h('small', null, m.titleKo || '')),
       bar),
     nav);
@@ -1590,10 +1593,10 @@ function frameFor() { const s = BOOK.summary || {}; return FRAMES[s.frame] ? s.f
 function plotSVG() {
   const pts = [[20, 190], [140, 170], [280, 110], [380, 30], [500, 110], [640, 175]];
   const f = FRAMES.plot.fields;
-  return `<svg class="plot-svg" viewBox="0 0 700 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Plot diagram">
-  <polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="#3b82c4" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
-  ${pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="13" fill="${i === 3 ? '#e5484d' : '#3b82c4'}"/><text x="${p[0]}" y="${p[1] + 5}" text-anchor="middle" font-size="14" font-weight="600" fill="#fff">${i + 1}</text>
-  <text x="${p[0]}" y="${i === 3 ? p[1] - 20 : p[1] + 32}" text-anchor="middle" font-size="13" fill="#263238">${f[i][1]} · ${f[i][2]}</text>`).join('')}
+  return `<svg class="plot-svg" viewBox="-45 0 790 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Plot diagram">
+  <polyline points="${pts.map(p => p.join(',')).join(' ')}" fill="none" stroke="#1B2A4A" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  ${pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="13" fill="${i === 3 ? '#E07A5F' : '#1B2A4A'}"/><text x="${p[0]}" y="${p[1] + 5}" text-anchor="middle" font-size="14" font-weight="600" fill="#fff">${i + 1}</text>
+  <text x="${p[0]}" y="${i === 3 ? p[1] - 20 : p[1] + 32}" text-anchor="middle" font-size="13" fill="#1B2A4A">${f[i][1]} · ${f[i][2]}</text>`).join('')}
 </svg>`;
 }
 function renderS4(root) {
@@ -1980,7 +1983,7 @@ async function exportReport() {
     }
   }
   const html = `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>학습 기록 - ${esc(m.title)}</title>
-<style>body{font-family:Pretendard,"Malgun Gothic",sans-serif;max-width:860px;margin:24px auto;padding:0 16px;color:#263238;line-height:1.6;background:#fff9ef}h1{font-size:24px}h2{margin-top:28px;border-bottom:2px solid #e6dccb}table{width:100%;border-collapse:collapse;background:#fff}td,th{border:1px solid #e6dccb;padding:6px 8px;text-align:left;vertical-align:top}.w{color:#e5484d}.r{color:#2f9e5b;font-weight:600}.b{background:#fff;border:1px solid #e6dccb;border-radius:12px;padding:8px 12px;margin:6px 0}.b.ai{background:#efecfa}audio{height:34px;margin-top:4px}</style></head><body>
+<style>body{font-family:Pretendard,"Malgun Gothic",sans-serif;max-width:860px;margin:24px auto;padding:0 16px;color:#1B2A4A;line-height:1.6;background:#FAF7F2}h1{font-size:24px}h2{margin-top:28px;border-bottom:2px solid #E8DFD1}table{width:100%;border-collapse:collapse;background:#fff}td,th{border:1px solid #E8DFD1;padding:6px 8px;text-align:left;vertical-align:top}.w{color:#E07A5F}.r{color:#2f9e5b;font-weight:600}.b{background:#fff;border:1px solid #E8DFD1;border-radius:12px;padding:8px 12px;margin:6px 0}.b.ai{background:#efecfa}audio{height:34px;margin-top:4px}</style></head><body>
 <h1>${esc(m.title)} <small>ORT Stage ${m.stage}</small></h1><p>내보낸 날: ${new Date().toLocaleString('ko-KR')}</p>
 <h2>오답·실수 리포트</h2>${rows.join('') || '<p>기록된 실수가 없어요.</p>'}
 <h2>입력한 답</h2><ul>${ans.join('') || '<li>없음</li>'}</ul>${summ ? `<h2>내용 요약</h2><ul>${summ}</ul>` : ''}
@@ -2001,7 +2004,7 @@ function gate(enc, msg) {
     catch { err.textContent = '비밀번호가 맞지 않아요.'; }
   };
   inp.onkeydown = e => { if (e.key === 'Enter') go(); };
-  document.body.append(h('div', { class: 'gate' }, h('div', { class: 'card' }, h('h2', null, 'ORT Study'), h('p', { class: 'mute' }, '선생님께 받은 비밀번호를 입력하세요. 한 번 입력하면 이 기기에서는 다시 묻지 않아요.'), inp, h('button', { class: 'btn ink', type: 'button', onclick: go }, '열기'), err)));
+  document.body.append(h('div', { class: 'gate' }, h('div', { class: 'card' }, h('img', { class: 'gate-logo', src: LOGO_URL, alt: '' }), h('h2', null, 'PonderReader'), h('p', { class: 'mute' }, '선생님께 받은 비밀번호를 입력하세요. 한 번 입력하면 이 기기에서는 다시 묻지 않아요.'), inp, h('button', { class: 'btn ink', type: 'button', onclick: go }, '열기'), err)));
   inp.focus();
 }
 async function start(book) {
