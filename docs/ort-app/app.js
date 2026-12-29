@@ -145,7 +145,7 @@ const Voice = {
   // AI 원어민 음성(OpenAI TTS, 중계 서버 /tts)을 먼저 쓴다. 목록에서 브라우저 목소리를 직접 고르면 그것을 쓴다
   useAI() { return !!TTS.url && Date.now() > TTS.coolUntil; }, // 앱 전체 읽어 주기는 AI 원어민 음성으로 통일 (브라우저 음성은 중계 오류 때만)
   // 다음에 읽을 글을 미리 받아 둔다 (전체듣기에서 문장 사이 기다림 줄이기)
-  prefetch(text) { const say = String(text || '').replace(/\*\*/g, '').replace(/\s\/\s/g, ' ').trim(); if (say && this.useAI()) ttsAudio(say, TTS.voice[this.accent] || TTS.voice['en-GB'], this.rate).catch(() => {}); },
+  prefetch(text) { const say = String(text || '').replace(/\*\*/g, '').replace(/\s\/\s/g, ' ').trim(); if (say && this.useAI()) ttsAudio(say, TTS.voice[this.accent] || TTS.voice['en-GB']).catch(() => {}); },
   speak(text, opts = {}) {
     const say = String(text || '').replace(/\*\*/g, '').replace(/\s\/\s/g, ' ').trim();
     this.stop();
@@ -156,11 +156,11 @@ const Voice = {
     return new Promise(resolve => {
       const done = r => { if (this.cur === token) this.cur = null; resolve(r); };
       token._resolve = done;
-      ttsAudio(say, TTS.voice[this.accent] || TTS.voice['en-GB'], rate).then(url => {
+      ttsAudio(say, TTS.voice[this.accent] || TTS.voice['en-GB']).then(url => {
         if (this.cur !== token) return; // 기다리는 사이에 멈추거나 다른 소리를 눌렀다
         const a = TTS.player;
         a.onended = () => done('end'); a.onerror = () => done('error');
-        a.src = url; a.playbackRate = 1;
+        a.src = url; a.preservesPitch = true; a.defaultPlaybackRate = a.playbackRate = rate; // src를 바꾸면 속도가 되돌아가므로 뒤에 정한다
         a.play().catch(() => { if (this.cur === token) { this.cur = null; this.speakBrowser(say, rate).then(resolve); } });
       }).catch(() => {
         // 중계 서버 오류일 때만 브라우저 음성으로 대신 (30초 동안은 바로 브라우저 음성)
@@ -201,6 +201,8 @@ const TTS = {
 // 받은 음성은 기기의 IndexedDB('ort-tts')에도 보관 → 새로고침·다시 열어도 서버를 다시 부르지 않는다.
 // 학습 기록 DB('ort-study')와 따로 둔다. 최대 TTS_DB_MAX개, 넘으면 가장 오래 안 쓴 것부터 지운다
 const TTS_DB_MAX = 400;
+// 중계 서버의 모델·성우·말투를 바꾸면 이 번호를 올린다 (기기에 저장된 예전 음성을 다시 쓰지 않게)
+const TTS_VER = 2;
 const TtsDB = {
   db: null,
   open() {
@@ -234,8 +236,8 @@ const TtsDB = {
     } catch {}
   },
 };
-function ttsAudio(text, voice, speed) {
-  const key = `${voice}|${speed}|${text}`;
+function ttsAudio(text, voice) {
+  const key = `v${TTS_VER}|${voice}|${text}`;
   const hit = TTS.cache.get(key);
   if (hit) { TTS.cache.delete(key); TTS.cache.set(key, hit); return hit; } // 최근에 쓴 것을 뒤로 (오래된 것부터 지운다)
   const p = (async () => {
@@ -243,7 +245,7 @@ function ttsAudio(text, voice, speed) {
     if (saved) return URL.createObjectURL(saved);
     const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), TTS.timeoutMs);
     try {
-      const res = await fetch(TTS.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, voice, speed }), signal: ctl.signal });
+      const res = await fetch(TTS.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, voice, speed: 1 }), signal: ctl.signal });
       if (!res.ok) throw new Error('tts ' + res.status);
       const blob = await res.blob();
       if (!blob.size || !/audio|mpeg|octet/.test(blob.type || 'audio/mpeg')) throw new Error('tts type ' + blob.type);
@@ -762,7 +764,7 @@ const SECTIONS = [
 ];
 let current = null, cleanup = [];
 // 로고 파일은 이 스크립트(ort-app/app.js) 옆에 있다
-const LOGO_URL = new URL('logo-lockup.svg', document.currentScript ? document.currentScript.src : location.href).href;
+const LOGO_URL = new URL('logo-badge.svg', document.currentScript ? document.currentScript.src : location.href).href;
 const allSentences = () => BOOK.pages.flatMap(p => p.sentences.map(s => ({ ...s, page: p.page })));
 
 // 책장(홈)으로 돌아가는 버튼 — 머리띠 오른쪽 끝, 비밀번호 화면 오른쪽 위
@@ -771,10 +773,18 @@ function shelfLink() {
   icon.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16M9 4v16M14 5l5 15M2 21h20"/></svg>';
   return h('a', { class: 'shelf-btn', href: '../../', 'aria-label': '책장으로 돌아가기' }, icon, '책장');
 }
+// 작은 국기 (윈도우는 국기 이모지가 안 보여서 그림으로)
+const FLAGS = {
+  'en-GB': '<svg viewBox="0 0 60 36"><rect width="60" height="36" fill="#012169"/><path d="M0 0l60 36M60 0L0 36" stroke="#fff" stroke-width="7"/><path d="M0 0l60 36M60 0L0 36" stroke="#C8102E" stroke-width="3"/><path d="M30 0v36M0 18h60" stroke="#fff" stroke-width="12"/><path d="M30 0v36M0 18h60" stroke="#C8102E" stroke-width="7"/></svg>',
+  'en-US': '<svg viewBox="0 0 60 36"><rect width="60" height="36" fill="#fff"/><path d="M0 2h60M0 7.6h60M0 13.2h60M0 18.8h60M0 24.4h60M0 30h60M0 34.6h60" stroke="#B22234" stroke-width="2.8"/><rect width="28" height="20" fill="#3C3B6E"/><path d="M4 5h22M4 10h22M4 15h22" stroke="#fff" stroke-width="2" stroke-dasharray="0.1 5" stroke-linecap="round"/></svg>',
+};
 function header() {
   const m = BOOK.meta;
   const accentSeg = h('div', { class: 'seg', title: '발음' },
-    ...[['en-GB', '영국식'], ['en-US', '미국식']].map(([v, l]) => h('button', { type: 'button', class: Voice.accent === v ? 'on' : '', onclick: () => { Voice.set('accent', v); refreshBar(); } }, l)));
+    ...[['en-GB', 'UK', '영국식'], ['en-US', 'US', '미국식']].map(([v, l, ko]) => {
+      const flag = h('span', { class: 'flag', 'aria-hidden': 'true' }); flag.innerHTML = FLAGS[v];
+      return h('button', { type: 'button', class: Voice.accent === v ? 'on' : '', title: ko + ' 원어민 음성', 'aria-pressed': String(Voice.accent === v), onclick: () => { Voice.stop(); Voice.set('accent', v); refreshBar(); } }, flag, l);
+    }));
   const rateSeg = h('div', { class: 'seg', title: '속도' },
     ...[0.5, 0.8, 1.0, 1.5].map(r => h('button', { type: 'button', class: Voice.rate === r ? 'on' : '', onclick: () => { Voice.set('rate', r); refreshBar(); } }, r.toFixed(1) + 'x')));
   // 목소리는 영국식/미국식 버튼으로만 정한다 (AI 원어민 음성: 영국식 fable · 미국식 nova)

@@ -265,8 +265,8 @@ main{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
 
 /* ── PonderReader 음각·양각 테마 (2026-12-29) ── */
 .top{background:var(--cream);color:var(--ink);border-bottom:1px solid var(--line);box-shadow:0 6px 16px -10px rgba(27,42,74,.3)}
-.home-logo{flex:0 0 auto;display:block;line-height:0;border-radius:15px;box-shadow:0 2px 0 rgba(27,42,74,.12),0 8px 16px -8px rgba(27,42,74,.5)}
-.home-logo img{height:86px;width:86px}
+.home-logo{flex:0 0 auto;display:block;line-height:0;border-radius:50%;box-shadow:0 2px 0 rgba(27,42,74,.12),0 8px 16px -8px rgba(27,42,74,.5)}
+.home-logo img{height:72px;width:72px}
 .book-title{flex:1 1 180px;min-width:0}
 .book-title small,.top .voice-name,.top .mute{color:var(--mute)}
 .top .pill{background:var(--sun-soft);color:#9C422D}
@@ -278,6 +278,8 @@ main{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
 .shelf-ico{display:block;width:19px;height:19px;color:#FF9F86}
 .shelf-ico svg{display:block;width:100%;height:100%}
 .shelf-btn:active{transform:translateY(1px);box-shadow:var(--in)}
+.top .seg .flag{display:inline-block;width:18px;height:11px;margin-right:5px;vertical-align:-1px;border-radius:2px;overflow:hidden;box-shadow:0 0 0 1px rgba(27,42,74,.2)}
+.flag svg{display:block;width:100%;height:100%}
 .gate-top{display:flex;justify-content:flex-end;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 0}
 .gate-top+.gate{margin-top:6vh}
 .nav{gap:8px;padding-top:2px;padding-bottom:12px}
@@ -312,12 +314,12 @@ textarea:focus,input[type=text]:focus{border-color:var(--coral)}
 .chunked .sl{color:var(--coral)}
 .sent.now{border-color:var(--coral)}
 .scard:hover,.scard.now{border-color:var(--coral);background:var(--sun-soft)}
-.gate-logo{height:132px;width:132px;margin:0 auto 10px;display:block;border-radius:26px;box-shadow:var(--key-dark)}
+.gate-logo{height:128px;width:128px;margin:0 auto 10px;display:block;border-radius:50%;box-shadow:var(--key-dark)}
 @media (max-width:640px){
-  .home-logo img{height:72px;width:72px}
+  .home-logo img{height:60px;width:60px}
   .top-row{column-gap:10px}
   .shelf-btn{padding:0 14px}
   .voicebar{gap:6px}
-  .top .seg button{padding:6px 9px;min-width:40px}
+  .top .seg button{padding:6px 8px;min-width:40px}
   .book-title{flex:1 1 0;min-width:0;overflow-wrap:anywhere}
 }
