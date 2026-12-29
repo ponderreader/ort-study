@@ -266,7 +266,7 @@ main{padding-bottom:calc(80px + env(safe-area-inset-bottom))}
 /* ── PonderReader 음각·양각 테마 (2026-12-29) ── */
 .top{background:var(--cream);color:var(--ink);border-bottom:1px solid var(--line);box-shadow:0 6px 16px -10px rgba(27,42,74,.3)}
 .home-logo{flex:0 0 auto;display:block;line-height:0;border-radius:50%;box-shadow:0 2px 0 rgba(27,42,74,.12),0 8px 16px -8px rgba(27,42,74,.5)}
-.home-logo img{height:72px;width:72px}
+.home-logo img{height:90px;width:90px}
 .book-title{flex:1 1 180px;min-width:0}
 .book-title small,.top .voice-name,.top .mute{color:var(--mute)}
 .top .pill{background:var(--sun-soft);color:#9C422D}
@@ -314,9 +314,9 @@ textarea:focus,input[type=text]:focus{border-color:var(--coral)}
 .chunked .sl{color:var(--coral)}
 .sent.now{border-color:var(--coral)}
 .scard:hover,.scard.now{border-color:var(--coral);background:var(--sun-soft)}
-.gate-logo{height:128px;width:128px;margin:0 auto 10px;display:block;border-radius:50%;box-shadow:var(--key-dark)}
+.gate-logo{height:156px;width:156px;margin:0 auto 10px;display:block;border-radius:50%;box-shadow:var(--key-dark)}
 @media (max-width:640px){
-  .home-logo img{height:60px;width:60px}
+  .home-logo img{height:76px;width:76px}
   .top-row{column-gap:10px}
   .shelf-btn{padding:0 14px}
   .voicebar{gap:6px}
