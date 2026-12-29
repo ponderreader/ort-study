@@ -202,7 +202,7 @@ const TTS = {
 // 학습 기록 DB('ort-study')와 따로 둔다. 최대 TTS_DB_MAX개, 넘으면 가장 오래 안 쓴 것부터 지운다
 const TTS_DB_MAX = 400;
 // 중계 서버의 모델·성우·말투를 바꾸면 이 번호를 올린다 (기기에 저장된 예전 음성을 다시 쓰지 않게)
-const TTS_VER = 2;
+const TTS_VER = 3;
 const TtsDB = {
   db: null,
   open() {
