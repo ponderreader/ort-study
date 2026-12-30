@@ -742,6 +742,10 @@ async function addMistake(m) {
     if (cur) { Object.assign(cur, m, { fixed: false, ts: Date.now(), tries: (cur.tries || 1) + 1 }); await DB.put(cur); return; }
     m = { ...m, tries: 1 };
   }
+  if (m.type === 'comprehension') { // 내용 이해는 문제마다 하나: 고쳐 쓰는 동안 틀린 답이 여러 개 쌓이지 않게 최근 답으로 갱신
+    const cur = MISTAKES.find(x => x.type === m.type && x.ref === m.ref && !x.fixed);
+    if (cur) { Object.assign(cur, m, { ts: Date.now() }); await DB.put(cur); return; }
+  }
   const dup = MISTAKES.find(x => x.type === m.type && x.ref === m.ref && norm(x.wrong) === norm(m.wrong));
   if (dup) { if (dup.fixed) { dup.fixed = false; dup.ts = Date.now(); await DB.put(dup); } return; }
   const item = { book: BOOK_ID, kind: 'mistake', fixed: false, ts: Date.now(), ...m };
@@ -1524,27 +1528,253 @@ function renderS3(root) {
     { name: '예시 정답 및 근거 문장 보기', answer: true, render: r => s3Answers(r, qs) },
   ]);
 }
+// ── 서술형 정밀 채점 (2026-12-30): ① 형식·철자·기초 문법 ② 질문에 맞는 내용·완전한 문장. 둘 다 맞아야 통과 ──
+// 낱말 모음: 여기나 책에 없는 낱말이 정답 낱말과 비슷하면 철자 실수로 본다. 아무것과도 비슷하지 않으면 막지 않고 알려만 준다
+// (war, road처럼 진짜 낱말이지만 아이들이 자주 헷갈리는 것은 CONFUSE에서 따로 본다)
+const KID_WORDS = `a an the this that these those i you he she it we they me him her us them my your his its our their mine yours hers ours theirs myself himself herself itself themselves who what where when why how which whose
+am is are was were be been being do does did done have has had can could will would shall should may might must not no yes don't didn't doesn't can't couldn't won't wouldn't isn't aren't wasn't weren't haven't hasn't hadn't shouldn't i'm he's she's it's that's there's let's i've i'll he'll she'll they're we're you're they'll we'll
+and or but because so if then than when while until after before as of to in on at by for from with without into onto out off up down over under around through across along behind beside between near next above below inside outside against about during toward towards away back again also too very really quite just only even still already soon now later today yesterday tomorrow always never often sometimes once twice here there everywhere somewhere everyone everybody everything someone somebody something nobody nothing anyone anything all some any many much more most few little lot lots every each both other another same different own such else maybe together alone asleep awake alive ahead apart almost enough instead first second third last finally suddenly quickly slowly loudly quietly carefully happily sadly
+one two three four five six seven eight nine ten eleven twelve twenty hundred
+red blue green yellow orange pink purple black white brown grey gray gold silver big small little large huge tiny tall short long high low fat thin thick wide new old young good bad best better worse worst nice kind great fine happy sad angry cross mad scared afraid frightened worried surprised excited tired hungry thirsty sleepy bored shy brave proud sorry sick ill well hurt hot cold warm cool wet dry dirty muddy clean messy tidy loud noisy quiet soft hard strong weak heavy light dark bright fast slow quick easy difficult funny silly clever smart naughty lazy busy ready late early right wrong true real full empty open closed safe dangerous beautiful pretty ugly lovely favourite favorite special magic lost broken stuck alone sunny rainy windy cloudy snowy sweet sour yummy delicious round flat sharp striped spotty whole
+man woman boy girl child children baby people person family mum mom mummy mommy dad daddy mother father parents brother sister son grandma grandpa gran granny grandad grandmother grandfather uncle aunt cousin friend friends teacher doctor nurse driver policeman policewoman police farmer king queen pirate witch wizard giant monster dinosaur ghost dragon robot clown
+head hair face eye eyes ear ears nose mouth tooth teeth neck arm arms hand hands finger fingers leg legs knee knees foot feet toe toes back tummy body
+dog cat puppy kitten bird duck hen chicken cow horse pig sheep goat rabbit mouse mice rat fish goldfish frog snake spider bear lion tiger elephant monkey bee butterfly animal animals pet tail wing wings paw
+house home room kitchen bathroom bedroom garden yard shed garage door window wall floor roof fence gate stairs step table chair bed sofa box bag bin basket bucket bottle cup plate bowl pan pot spoon fork knife lid tin can rope string net ladder hose tap towel soap brush broom mop paint paper pen pencil book picture card map photo letter newspaper diary story toy toys doll ball bat kite balloon drum trumpet guitar recorder music song game race party present gift birthday cake sweets candy chocolate chocolates ice cream sandwich pizza bread jam butter cheese milk water juice tea apple banana grapes strawberry strawberries lemon orange egg eggs food lunch dinner breakfast picnic
+hat cap helmet coat jacket jumper sweater shirt t-shirt vest dress skirt shorts trousers pants jeans sock socks shoe shoes boot boots glove gloves scarf glasses costume clothes
+car bus van lorry truck train plane aeroplane airplane boat ship bike bicycle tractor rocket wheel wheels road street path bridge
+park school shop store market zoo farm beach sea seaside pool hospital fair funfair forest wood woods tree trees plant plants flower flowers grass leaf leaves branch twig log bush hill mountain river lake sky sun moon star stars rain snow wind cloud sand mud puddle rock stone hole ground land place side top bottom middle end corner front edge slide swing seesaw see-saw roundabout ramp bump saddle seat
+day night morning afternoon evening week weekend month year time hour minute monday tuesday wednesday thursday friday saturday sunday spring summer autumn winter christmas halloween
+thing things way name noise sound word question answer idea plan trick trouble problem mess rubbish trash fun joke turn go bit piece colour color shape number bath walk ride run dream bone lead nap bunch team goal goalkeeper football soccer kick shorts treasure key hide seek seeker monster land
+going doing having making playing looking trying getting coming running riding wearing eating drinking sleeping hiding drawing painting washing skipping jumping swimming singing crying laughing shouting barking digging throwing kicking falling holding carrying walking talking sitting standing reading writing cooking helping pulling pushing chasing counting watching waiting smiling dancing climbing flying driving fighting shopping raining snowing swinging sliding fishing hitting putting taking giving telling saying asking thinking feeling seeing finding opening closing cleaning using
+jumped played looked wanted liked loved helped walked talked asked answered called shouted cried laughed smiled danced painted washed cleaned cooked opened closed pushed pulled picked kicked dropped tripped slipped splashed chased climbed skipped hopped counted watched waited started stopped tried used needed lived moved turned dressed covered carried finished followed barked licked hugged kissed pointed poured mixed hated thought bought brought caught
+bark count dance cry use need start finish follow hate point pour mix cover dress shout smile laugh live stay stayed hook hooked guess guessed rescue save saved escape escaped lie lay laid tie tied wait borrow happen happened become became believe remember remembered decide decided`.split(/\s+/);
+// 과거형 표: IRREG에 없는 것까지 (원형 → 과거형)
+const PAST_OF = { ...Object.fromEntries(Object.entries(IRREG).filter(([p, b]) => b !== 'be' && !['gone', 'seen', 'eaten', 'taken', 'given', 'fallen', 'flown', 'known', 'written', 'done', 'broken', 'spoken'].includes(p)).reverse().map(([p, b]) => [b, p])),
+  creep: 'crept', drink: 'drank', sell: 'sold', steal: 'stole', tear: 'tore', shine: 'shone', sweep: 'swept', weep: 'wept', kneel: 'knelt', sink: 'sank', lay: 'laid', become: 'became', hang: 'hung', spin: 'spun', leap: 'leapt', wake: 'woke', hide: 'hid', hold: 'held', fall: 'fell', win: 'won', set: 'set', hit: 'hit', cut: 'cut', put: 'put', let: 'let', hurt: 'hurt', shut: 'shut', read: 'read', stand: 'stood', understand: 'understood', blow: 'blew', grow: 'grew', throw: 'threw', draw: 'drew' };
+const SAME_PAST = new Set(Object.entries(PAST_OF).filter(([b, p]) => b === p).map(([b]) => b));
+const PAST_BASE = Object.fromEntries(Object.entries(PAST_OF).map(([b, p]) => [p, b]));
+// was/were 뒤에도, a/the 뒤에도 올 수 없는 과거형 (과거분사로 쓰지 않는 것)
+const PURE_PAST = new Set(['went', 'saw', 'ran', 'came', 'ate', 'took', 'gave', 'wore', 'threw', 'fell', 'wrote', 'rode', 'drove', 'drew', 'sang', 'swam', 'flew', 'knew', 'grew', 'blew', 'spoke', 'chose', 'drank', 'began', 'shook', 'became', 'crept']);
+function pastOf(b) {
+  if (PAST_OF[b]) return PAST_OF[b];
+  if (/e$/.test(b)) return b + 'd';
+  if (/[^aeiou]y$/.test(b)) return b.slice(0, -1) + 'ied';
+  if (/^[^aeiou]*[aeiou][bdgklmnprt]$/.test(b)) return b + b.slice(-1) + 'ed';
+  return b + 'ed';
+}
+// 소리나 모양이 비슷해 자주 바꿔 쓰는 진짜 낱말: 쓴 낱말 → [[바른 낱말, 쓴 낱말의 뜻]]
+const CONFUSE = { war: [['wore', '전쟁']], were: [['wore', '~였다/있었다'], ['where', '~였다/있었다']], where: [['wore', '어디'], ['were', '어디']], ware: [['wore', ''], ['wear', '']], road: [['rode', '길']], eight: [['ate', '숫자 8']], see: [['sea', '보다']], sea: [['see', '바다']], son: [['sun', '아들']], sun: [['son', '해']], one: [['won', '하나']], new: [['knew', '새로운']], through: [['threw', '~을 지나서']], blue: [['blew', '파란색']], hole: [['whole', '구멍']], tale: [['tail', '이야기']], bare: [['bear', '맨-']], flour: [['flower', '밀가루']], meat: [['meet', '고기']], want: [['went', '원하다']], hat: [['had', '모자']], fail: [['fell', '실패하다']], feel: [['fell', '느끼다']], cot: [['got', '아기 침대'], ['coat', '아기 침대']], bed: [['bad', '침대']], bad: [['bed', '나쁜']], pan: [['pen', '프라이팬']], pen: [['pan', '펜']], bat: [['bath', '방망이']], tried: [['tired', '노력했다']], tied: [['tired', '묶었다']], hid: [['head', '숨었다'], ['his', '숨었다']], hit: [['his', '치다']], pull: [['pool', '당기다']], sad: [['said', '슬픈']], tree: [['three', '나무']], three: [['tree', '셋']], bin: [['been', '쓰레기통']], cat: [['cut', '고양이']], then: [['than', '그러고 나서']] };
+const TYPO = { didnt: "didn't", dont: "don't", doesnt: "doesn't", cant: "can't", couldnt: "couldn't", wasnt: "wasn't", werent: "weren't", isnt: "isn't", wont: "won't", im: "I'm", becuase: 'because', becouse: 'because', becaus: 'because', beacuse: 'because', cuz: 'because', thier: 'their', teh: 'the', hte: 'the', wnet: 'went', whit: 'with', wiht: 'with', hes: "he's", shes: "she's", saied: 'said', sayed: 'said', sed: 'said', wos: 'was', wuz: 'was', thay: 'they', thru: 'through', freind: 'friend', childrens: 'children', mens: 'men', foots: 'feet', tooths: 'teeth', mouses: 'mice' };
+const LINK_WORDS = ['the', 'his', 'her', 'was', 'were', 'because', 'they', 'their', 'with', 'there', 'said', 'went', 'into', 'under', 'and'];
+const SAY = new Set(['said', 'shouted', 'asked', 'told', 'called', 'cried', 'yelled', 'answered', 'say', 'says']);
+const BE_PAST = { is: 'was', am: 'was', are: 'were' };
+const PREP = new Set(['on', 'in', 'at', 'to', 'into', 'onto', 'under', 'over', 'with', 'behind', 'beside', 'near', 'by', 'from', 'off', 'up', 'down', 'around', 'after', 'of', 'through', 'like', 'as', 'about', 'for']);
+const NOUN_BEFORE = new Set([...DET, ...DET_PL, 'some', 'any', 'no', 'big', 'little', 'red']);
+const BE_OK = new Set(['open', 'clean', 'close', 'like', 'hit', 'put', 'hurt', 'cook', 'work', 'shut', 'cross', 'drink', 'dress', 'lost', 'set', 'let', 'read', 'cut', 'sleep', 'back', 'dry', 'cool', 'warm', 'last']);
+// ‘깡통’ can: 뒤에 동사나 not이 오지 않으면 조동사가 아니다
+const canNoun = (t, i) => t[i] === 'can' && !(t[i + 1] && (t[i + 1] === 'not' || t[i + 1] === 'be' || BASE_VERBS.has(t[i + 1]) || PAST_OF[t[i + 1]]));
+// 우리말 받침에 따라 이에요/예요
+const eyo = s => { const c = String(s).match(/[가-힣](?=[^가-힣]*$)/); return c && (c[0].charCodeAt(0) - 0xAC00) % 28 ? '이에요' : '예요'; };
+const hangul = s => /[가-힣]/.test(s || '');
+const stripQuotes = s => s.replace(/"[^"]*("|$)/g, ' " ');
+let VOCAB = null, VOCAB_ID = null;
+function vocab() {
+  if (VOCAB && VOCAB_ID === BOOK_ID) return VOCAB;
+  const v = new Set(), add = s => gtokens(String(s || '')).forEach(w => w.split('-').concat(w, w.replace(/'s$/, '')).forEach(x => x && v.add(x)));
+  KID_WORDS.forEach(w => add(w));
+  for (const b of BASE_VERBS) { v.add(b); v.add(third(b)); v.add(pastOf(b)); v.add(/ie$/.test(b) ? b.slice(0, -2) + 'ying' : (/[^e]e$/.test(b) ? b.slice(0, -1) : /^[^aeiou]*[aeiou][bdgklmnprt]$/.test(b) ? b + b.slice(-1) : b) + 'ing'); }
+  Object.entries({ ...IRREG, ...PAST_BASE }).forEach(([a, b]) => { v.add(a); v.add(b); });
+  Object.entries(UKUS_WORDS).forEach(([a, b]) => { v.add(a); v.add(b); });
+  allSentences().forEach(s => add(s.text));
+  (BOOK.expressions || []).forEach(e => { add(e.expr); add(e.display); add(e.say); (e.examples || []).forEach(x => add(x.en)); });
+  (BOOK.compose || []).forEach(c => { add(c.answer); (c.acceptableAnswers || []).forEach(add); });
+  (BOOK.comprehension || []).forEach(q => { add(q.q); add(q.answer); add(q.evidence); (q.keywords || []).flat().forEach(add); });
+  (BOOK.speaking || []).forEach(q => add(q.answer));
+  bookNames().forEach(add);
+  Object.keys(TYPO).concat('war', 'ware').forEach(w => v.delete(w));
+  VOCAB = v; VOCAB_ID = BOOK_ID; return v;
+}
+const inVocab = w => { const v = vocab(), b = w.replace(/'s?$/, ''); return /^\d/.test(w) || v.has(w) || v.has(b) || v.has(ukus(b)) || (/s$/.test(b) && v.has(toBase3(b)) && !IRREG[toBase3(b)] && !AUX.has(toBase3(b))) || w.split('-').length > 1 && w.split('-').every(x => v.has(x)) || /^(.)\1*$|^(ha|ho|hee|gr+|br+|o+h+|a+h+|u+g+h*|wo+w|yu+m|ye+s|no+)+$/.test(w); };
+const showName = w => (w === 'i' ? 'I' : properCase(w) || w);
+let NAME_SET = null, NAME_ID = null;
+// 대문자로 써야 하는 이름: 책 인물 + 요일. (따옴표 속 첫 낱말이 이름으로 잡히지 않게 ORT 인물과 요약의 등장인물만)
+function properCase(w) {
+  if (!NAME_SET || NAME_ID !== BOOK_ID) {
+    NAME_ID = BOOK_ID; NAME_SET = new Map();
+    const who = ((BOOK.summary && BOOK.summary.fields) || []).filter(f => f.key === 'characters').map(f => f.example).join(' ').match(/\b[A-Z][a-z]+\b/g) || [];
+    [...ORT_NAMES.filter(n => !n.includes("'")), ...((BOOK.meta && BOOK.meta.sttNames) || []), ...who.filter(n => !['The', 'A', 'An', 'And', 'His', 'Her', 'Their', 'My', 'Mr', 'Mrs', 'In', 'Some', 'Two', 'Three'].includes(n)), 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+      .filter(n => /^[A-Z][a-z]+$/.test(n)).forEach(n => NAME_SET.set(n.toLowerCase(), n));
+  }
+  return NAME_SET.get(w);
+}
+const FAMILY = new Set(['mum', 'dad', 'gran', 'mom', 'mummy', 'daddy', 'granny', 'grandpa', 'grandma']);
+const verbKo = b => { const e = (BOOK.expressions || []).find(x => x.expr === b && x.ko && x.ko.length <= 12); return e ? e.ko.replace(/[,;(·/].*/, '').trim() : ''; };
+const isPastTok = w => (isPast(w) && !['be'].includes(w)) || SAME_PAST.has(w) || !!PAST_BASE[w] || ['was', 'were', "wasn't", "weren't", "couldn't", "hadn't", 'would'].includes(w);
+const presBase = w => { // 현재형 일반동사면 원형을 돌려준다 (put처럼 과거와 모양이 같은 원형은 제외)
+  if (SAME_PAST.has(w) || PAST_BASE[w] || IRREG[w]) return null;
+  if (BASE_VERBS.has(w) || PAST_OF[w]) return w;
+  const b = /s$/.test(w) ? toBase3(w) : null, c = /es$/.test(w) ? w.slice(0, -1) : null;
+  return b && (BASE_VERBS.has(b) || PAST_OF[b]) ? b : c && (BASE_VERBS.has(c) || PAST_OF[c]) ? c : null;
+};
+// 서술형 답 하나를 채점한다 → { pass, formOk, contentOk, form: [고칠 점], content: [고칠 점], notes: [참고] }
+function gradeAnswer(q, text) {
+  const raw = clean(text).replace(/\s+/g, ' ').trim(), form = [], content = [], notes = [];
+  const add = (list, msg) => { if (!list.includes(msg)) list.push(msg); };
+  if (!raw) return null;
+  // 우리말로 설명하는 문항(어법)은 핵심어로만 본다
+  if (q.type === 'grammar' || hangul(q.answer)) { const ok = keywordCheck(raw, q.keywords, q.minHits).pass; return { pass: ok, formOk: true, contentOk: ok, form, content: ok ? [] : ['핵심 내용이 빠졌어요. 책을 다시 읽고 고쳐 써 보세요.'], notes }; }
+  if (hangul(raw)) return { pass: false, formOk: false, contentOk: false, form: ['영어 문장으로 써 보세요.'], content, notes };
+  const model = clean(q.answer), mOut = stripQuotes(model), quoteOnly = !/[a-z]/i.test(mOut);
+  const mTok = gtokens(mOut), qTok = gtokens(q.q), past = quoteOnly ? false : mTok.some(isPastTok);
+  const expected = [...new Set([...gtokens(model), ...(q.keywords || []).flat().flatMap(k => gtokens(k)), ...qTok])];
+  const orig = gtokens(raw);
+
+  // ① 철자
+  const fixMap = {};
+  for (const w of new Set(orig)) {
+    if (TYPO[w] && !expected.includes(w)) { fixMap[w] = TYPO[w].toLowerCase(); add(form, `철자: ‘${w}’ → ‘${TYPO[w]}’`); continue; }
+    const mixed = (CONFUSE[w] || []).find(([r]) => !expected.includes(w) && !orig.includes(r) && gtokens(model).includes(r));
+    if (mixed) {
+      const [r, mean] = mixed, base = PAST_BASE[r], ko = base && verbKo(base);
+      fixMap[w] = r; add(form, `철자: ${w} → ${r}${base && base !== r ? ` (${base}${ko ? ` ‘${ko}’` : ''}의 과거형)` : ''}${mean ? ` · ‘${w}’의 뜻은 ‘${mean}’${eyo(mean)}.` : ''}`); continue;
+    }
+    // weared, goed처럼 규칙대로 -ed를 붙인 불규칙 동사
+    const reg = /ed$/.test(w) && !inVocabPlain(w) && [w.slice(0, -2), w.slice(0, -1), w.slice(0, -3)].find(b => PAST_OF[b]);
+    if (reg) { fixMap[w] = PAST_OF[reg]; add(form, `과거형: ${reg}의 과거형은 모양이 특별해요. (${w} → ${PAST_OF[reg]})`); continue; }
+    if (inVocab(w)) continue;
+    const cand = pool => { let best = null; for (const c of pool) { if (c.length < 3 || c === w) continue; const d = lev(w, c), max = Math.max(w.length, c.length) >= 6 ? 2 : (w[0] === c[0] && w.length >= 4 ? 2 : 1); if (d <= max && d < Math.max(w.length, c.length) / 2 && (!best || d < best[1])) best = [c, d]; } return best; };
+    const swap = expected.find(c => c !== w && c.length === w.length && [...c].sort().join('') === [...w].sort().join(''));
+    const hit = swap ? [swap, 1] : cand(expected) || (() => { const b = cand(allSentences().flatMap(s => gtokens(s.text))); return b && b[1] === 1 && w.length >= 4 ? b : null; })() || (() => { const b = cand(LINK_WORDS); return b && b[1] === 1 ? b : null; })();
+    if (hit) { fixMap[w] = hit[0]; add(form, `철자: ‘${w}’ → ‘${showName(hit[0])}’`); }
+    else add(notes, `‘${w}’의 철자가 맞는지 한 번 더 확인해 보세요.`);
+  }
+  // 철자를 고친 문장으로 문법과 내용을 본다 (철자 하나 때문에 내용까지 틀렸다고 하지 않게)
+  const fixedRaw = raw.replace(/[A-Za-z][A-Za-z'-]*/g, w => fixMap[w.toLowerCase()] || w);
+
+  // ② 시제·문법 (따옴표 속 말은 빼고 본다. 따옴표 없이 쓴 말도 said 뒤는 뺀다)
+  let hasSubj = false, hasVerb = false, sVerbs = [], first = null;
+  const outside = stripQuotes(fixedRaw), parts = (outside.match(/[^.!?]+/g) || []).map(gtokens).filter(t => t.length);
+  parts.forEach((toks, pi) => {
+    const say = toks.findIndex(w => SAY.has(w)); let t = say >= 0 ? toks.slice(0, say + 1) : toks.slice();
+    if (pi === 0 && ['yes', 'no', 'oh'].includes(t[0]) && t.length > 1) t = t.slice(1);
+    const vIdx = [];
+    t.forEach((w, i) => {
+      const pv = t[i - 1], nounSlot = pv && (NOUN_BEFORE.has(pv) || PREP.has(pv) && pv !== 'to' || /'s$/.test(pv)), pb = presBase(w);
+      const be = w in BE_PAST || ['was', 'were', "wasn't", "weren't", "isn't", "aren't"].includes(w), aux = (AUX.has(w) || /n't$/.test(w)) && !['to', 'not', 'let'].includes(w) && !canNoun(t, i);
+      const finite = be || aux || PURE_PAST.has(w) && w !== 'saw' || !(nounSlot && !['all', 'both'].includes(pv)) && pv !== 'to' && (isPastTok(w) || pb && (i > 0 ? !PREP.has(pv) : true));
+      if (finite) vIdx.push(i);
+      if (!past) return;
+      const auxBefore = [pv, t[i - 2]].some(x => AUX.has(x) && x !== 'not' && x !== 'let') || pv === 'to' || [pv, t[i - 2], t[i - 3]].some(x => ['was', 'were', 'is', 'are'].includes(x)) && /ing$/.test(w);
+      if (w in BE_PAST) { const f = BE_PAST[w]; add(form, `시제: 이미 일어난 일이니 ‘${w}’ 대신 ‘${f}’를 써요.`); t[i] = f; }
+      else if (["isn't", "aren't"].includes(w)) { const f = w === "isn't" ? "wasn't" : "weren't"; add(form, `시제: 이미 일어난 일이니 ‘${w}’ 대신 ‘${f}’를 써요.`); t[i] = f; }
+      else if (["don't", "doesn't", 'does'].includes(w) || w === 'do' && (t[i + 1] === 'not')) { const f = w.includes("'") ? "didn't" : 'did'; add(form, `시제: 이미 일어난 일이니 ‘${w}’ 대신 ‘${f}’를 써요.`); t[i] = f; }
+      else if (["can't", 'can', 'cannot', 'will', "won't"].includes(w) && !canNoun(t, i)) { const f = { can: 'could', "can't": "couldn't", cannot: 'could not', will: 'would', "won't": "wouldn't" }[w]; add(form, `시제: 이미 일어난 일이니 ‘${w}’ 대신 ‘${f}’를 써요.`); t[i] = f.split(' ')[0]; }
+      else if (['has', 'have'].includes(w) && !auxBefore) { add(form, `시제: 이미 일어난 일이니 ‘${w}’ 대신 ‘had’를 써요.`); t[i] = 'had'; }
+      else if (finite && pb && !auxBefore && i > 0) {
+        // 주어 바로 뒤(또는 and 뒤)에 온 현재형 동사
+        const subjBefore = ['he', 'she', 'it', 'they', 'we', 'i', 'you', 'everyone', 'who'].includes(pv) || !!properCase(pv) || FAMILY.has(pv) || !t.slice(0, i).some(isPastTok) && !vIdx.slice(0, -1).length;
+        if (subjBefore) { const p = pastOf(pb), ko = verbKo(pb); add(form, `시제: 이미 일어난 일이니 과거형으로 써요. (${w}${ko ? ` ‘${ko}’` : ''} → ${p})`); t[i] = p; }
+      }
+      if (['was', 'were'].includes(t[i]) && t[i + 1]) {
+        const n = t[i + 1], nb = presBase(n);
+        if (PURE_PAST.has(n)) add(form, `문법: 과거형 앞에 ${t[i]}를 또 쓰지 않아요. (${t[i]} ${n} → ${n})`);
+        else if (nb && nb === n && !BE_OK.has(n) && !/ing$/.test(n)) add(form, `문법: ${t[i]} 뒤에는 동사를 그대로 쓰지 않아요. (${t[i]} ${n} → ${pastOf(n)})`);
+      }
+      if (w === 'there' && t[i + 1] === 'were' && !t.slice(i + 2, i + 7).some(x => isPluralNoun(x) || DET_PL.has(x) && x !== 'some' || ['lot', 'lots', 'no'].includes(x))) add(form, '문법: 하나이거나 셀 수 없는 것에는 There was를 써요.');
+      if (['their', "they're"].includes(w) && ['was', 'were'].includes(t[i + 1])) add(form, `철자: ‘${w}’ → ‘there’ (there was = ~이 있었다)`);
+      if (['a', 'an', 'the'].includes(w) && w === t[i + 1]) add(form, `문법: ‘${w}’가 두 번 들어갔어요.`);
+      if (['a', 'an', 'the'].includes(w) && PURE_PAST.has(t[i + 1]) && !['saw'].includes(t[i + 1])) add(form, `문법: ‘${w}’ 뒤에는 이름을 나타내는 말(명사)이 와야 해요.`);
+    });
+    const g = []; checkTokens(t.filter((w, i) => !(['a', 'an', 'the'].includes(w) && w === t[i + 1])), g);
+    g.filter(x => !(past && x.agree && !['was', 'were'].includes(x.form))).forEach(x => add(form, `문법: ${x.msg}`));
+    // 주어와 동사
+    const v0 = vIdx.find(i => i > 0 && t.slice(0, i).some(w => !PREP.has(w) && !CLAUSE_JOIN.has(w) && !['very', 'not'].includes(w)) || i === 0 && false);
+    if (vIdx.length) hasVerb = true;
+    if (v0 != null) { hasSubj = true; if (!first) first = t.slice(0, v0); }
+    vIdx.forEach(i => sVerbs.push(t[i]));
+    // 관사 빠짐: 모범 답안에서 a/an/the가 붙은 명사를 동사·전치사 바로 뒤에 맨몸으로 썼을 때
+    mTok.forEach((n, k) => {
+      const d = ['a', 'an', 'the'].includes(mTok[k - 1]) ? mTok[k - 1] : null; if (!d || !/^[a-z]{2,}$/.test(n) || isPluralNoun(n)) return;
+      let hd = k; while (mTok[hd + 1] && !PREP.has(mTok[hd + 1]) && !CLAUSE_JOIN.has(mTok[hd + 1]) && !isPastTok(mTok[hd + 1])) hd++;
+      if (isPluralNoun(mTok[hd]) || isPluralNoun(mTok[k + 1] || '')) return;
+      t.forEach((w, i) => {
+        if (w !== n || !i) return; const pv = t[i - 1];
+        if (properCase(w) || pv === 'of' || pv === 'to' && presBase(w) && mTok[k - 2] !== 'to' || hd > k && t[i + 1] !== mTok[k + 1] || t[i + 1] && !PREP.has(t[i + 1]) && !CLAUSE_JOIN.has(t[i + 1]) && mTok[k + 1] !== t[i + 1]) return;
+        if (PREP.has(pv) || (isPastTok(pv) && !SAY.has(pv) && (!['was', 'were'].includes(pv) || ['was', 'were'].includes(mTok[k - 2]))) || (/ing$/.test(pv) || BASE_VERBS.has(pv) && (AUX.has(t[i - 2]) || t[i - 2] === 'to')) && mTok[k - 2] === pv) add(form, `문법: ‘${n}’ 앞에 ‘${d}’를 넣어요. → ${pv} ${d} ${n}`);
+      });
+    });
+  });
+
+  // ③ 대문자·문장부호
+  const firstLetter = raw.match(/[A-Za-z]/);
+  if (firstLetter && /[a-z]/.test(firstLetter[0])) add(form, `대문자: 문장의 첫 글자는 대문자로 써요. (${raw.match(/[A-Za-z][A-Za-z']*/)[0]} → ${(w => w[0].toUpperCase() + w.slice(1))(fixMap[orig[0]] || raw.match(/[A-Za-z][A-Za-z']*/)[0])})`);
+  if (/[.!?]["']?\s+[a-z]/.test(raw.replace(/"[^"]*"/g, m => m.replace(/[.!?](?=")/g, '')))) add(form, '대문자: 새 문장이 시작될 때마다 첫 글자를 대문자로 써요.');
+  fixedRaw.split(/\s+/).forEach((w, i, arr) => {
+    const bare = w.replace(/[^A-Za-z']/g, '').replace(/'s$/, ''); if (!bare || !/^[a-z]/.test(bare) || !i) return;
+    const N = properCase(bare);
+    if (N && !(FAMILY.has(bare) && /^(my|your|his|her|our|their|the|a)$/i.test(arr[i - 1])) && !(bare === 'chip' && /^(a|the)$/i.test(arr[i - 1]))) add(form, `대문자: 이름은 대문자로 시작해요. (${bare} → ${N})`);
+  });
+  if (/(^|\s)i(\s|$|')/.test(raw)) add(form, '대문자: 나(I)는 항상 대문자로 써요.');
+  if (!/[.!?]["']?$/.test(raw)) add(form, '문장부호: 문장 끝에 마침표(.)를 찍어요.');
+
+  // ④ 질문에 맞는 완전한 문장인지
+  const k = keywordCheck(fixedRaw + (/\basleep\b/i.test(fixedRaw) ? ' sleep' : ''), q.keywords || [], q.minHits); // fell asleep = slept
+  if (!k.pass) add(content, `핵심 내용이 빠졌어요. 책${q.page ? ` p.${q.page}` : ''} 장면을 다시 보고 질문에 맞게 써 보세요.`);
+  if (!quoteOnly) {
+    if (!hasVerb) add(content, /\b\w+ing\b/.test(outside) ? '완전한 문장: -ing 앞에 was나 were가 필요해요.' : '완전한 문장: 동사가 없어요. ‘누가 + 했다’가 들어간 문장으로 써 보세요.');
+    else if (!hasSubj) add(content, '완전한 문장: ‘누가’ 했는지가 없어요. He, She나 이름으로 시작해 보세요.');
+  }
+  const asked = qTok.join(' ').match(/^(?:what|where|which|who)\b.*?\bdid (.+)$/);
+  const others = parts.flat().some(w => CLAUSE_JOIN.has(w));
+  if (k.pass && first && !['cause', 'inference', 'problem', 'conflict', 'theme', 'feeling'].includes(q.type)) {
+    // 다른 사람을 주어로 썼을 때 (Chip에 대해 물었는데 Biff wore …)
+    const mv = mTok.findIndex(isPastTok), mSub = mTok.slice(0, mv < 0 ? 0 : mv).filter(w => properCase(w)), mine = first.filter(w => properCase(w));
+    const keys = gtokens((q.keywords || []).flat().join(' ')).map(ukus);
+    if (mSub.length && mine.length && !mine.some(w => mSub.map(ukus).includes(ukus(w)) || keys.includes(ukus(w))) && !orig.some(w => mSub.map(ukus).includes(ukus(w)))) add(content, `누가 했는지 다시 확인해 보세요. 질문은 ${/^who\b/i.test(q.q) ? '누가 했는지' : `${mSub.map(showName).join(', ')}에 대해`} 묻고 있어요.`);
+  }
+  if (k.pass && !['cause', 'inference', 'problem', 'conflict', 'theme', 'feeling'].includes(q.type) && !others && parts.length === 1 && !expected.some(w => ['hate', 'hated'].includes(w)) && !gtokens(model).some(w => /n't$|^(not|never|no)$/.test(w)) && !expected.some(w => ['not', "didn't", 'missed'].includes(w)) && parts.flat().some(w => /n't$|^(not|never)$/.test(w))) add(content, '반대의 뜻이 되었어요. not이 들어가야 하는지 책을 다시 확인해 보세요.');
+  if (k.pass && asked && sVerbs.length && !quoteOnly) {
+    // What did Chip wear …? → wear(또는 비슷한 뜻의 동사)로 답했는지
+    const base = w => PAST_BASE[w] || presBase(w) || toBase(w) || (IRREG[w] === 'be' ? 'be' : w), kws = gtokens((q.keywords || []).flat().join(' '));
+    const qv = qTok.slice(qTok.indexOf('did') + 1).map(w => (BASE_VERBS.has(w) || PAST_OF[w] || expected.some(e => toBase(e) === w) ? w : null)).filter(Boolean);
+    const okV = new Set([...qv, ...mTok.filter(isPastTok).map(base), ...kws.map(base), 'be', 'have', 'get', 'go', 'do', 'could', 'would', 'did', 'say', 'want', 'put', 'use', 'make', 'try', 'start', 'like', 'see', 'think', 'take', 'come', 'fall', 'land', 'slip', 'jump', 'climb', 'step', 'run', 'walk', 'hold', 'carry', 'find', 'love']);
+    if (qv.length && !qv.includes('do') && !sVerbs.some(v => okV.has(base(v)) || AUX.has(v) || /n't$/.test(v))) add(content, `질문에 나온 동사를 과거형으로 써서 답해 보세요. (${qv[0]} → ${pastOf(qv[0])})`);
+  }
+  return { pass: !form.length && !content.length, formOk: !form.length, contentOk: !content.length, form, content, notes };
+}
+function inVocabPlain(w) { return vocab().has(w); }
 function s3Auto(q) {
   const st = State.get('comp', q.id, {});
   if (q.choices && q.choices.length) return st.choice == null ? null : st.choice === q.correct;
-  if (!st.text) return null;
-  return keywordCheck(st.text, q.keywords, q.minHits).pass;
+  if (!(st.text || '').trim()) return null;
+  return gradeAnswer(q, st.text).pass;
 }
+// 모범 답안은 스스로 고쳐서 통과했거나 서로 다른 답으로 2번 틀린 뒤에 볼 수 있다
+const S3_TRIES = 2;
+const s3Open = q => { const st = State.get('comp', q.id, {}); return (q.choices && q.choices.length) ? st.choice != null : !!st.passed || (st.tries || 0) >= S3_TRIES; };
 function s3Questions(root, qs) {
-  root.append(h('p', { class: 'mute' }, '책 내용을 떠올리며 영어 문장으로 답해 보세요. [확인]을 누르면 핵심어를 썼는지 알려 줘요.'));
+  root.append(h('p', { class: 'mute' }, '책 내용을 떠올리며 영어 문장으로 답해 보세요. [확인]을 누르면 철자·문법·대문자·마침표와 내용을 함께 봐 줘요.'));
   qs.forEach((q, i) => {
     const st = State.get('comp', q.id, {});
     const out = h('div');
-    const showAuto = () => {
+    const showAuto = asked => {
       out.innerHTML = '';
       const ok = s3Auto(q);
-      if (ok == null) return;
+      if (ok == null) { if (asked) out.append(h('div', { class: 'fb info' }, '먼저 영어 문장으로 답을 써 주세요.')); return; }
       if (q.choices && q.choices.length) out.append(h('div', { class: 'fb ' + (ok ? 'good' : 'bad') }, ok ? h('span', { class: 'ok' }, '✓ 맞았어요!') : h('span', { class: 'ng' }, '✗ 다시 생각해 봐요.')));
       else {
-        const k = keywordCheck(State.get('comp', q.id, {}).text, q.keywords, q.minHits);
-        out.append(h('div', { class: 'fb ' + (k.pass ? 'good' : 'bad') },
-          k.pass ? h('span', { class: 'ok' }, '✓ 통과! 핵심 내용이 들어 있어요.') : h('span', { class: 'ng' }, `✗ 핵심 내용 ${k.misses.length}가지가 빠졌어요. 책의 p.${q.page || '?'}를 다시 읽고 고쳐 써 보세요.`),
-          k.pass ? null : h('div', { class: 'small mute' }, '이 문제는 [7. 복습]에 모아 두었어요. 고쳐서 통과하면 복습 목록에서 “다시 해서 맞음”으로 바뀌어요.')));
+        const s = State.get('comp', q.id, {}), g = gradeAnswer(q, s.text), left = S3_TRIES - (s.tries || 0);
+        const head = g.pass ? '✓ 정답이에요! 내용도 문장도 정확해요.'
+          : g.contentOk ? '내용은 정확해요! 하지만 철자와 문장 규칙을 한 번 더 확인해 볼까요?'
+          : g.formOk ? '문장은 바르게 썼어요. 이번에는 질문에 맞는 내용인지 확인해 볼까요?' : '좋은 시도예요! 아래를 하나씩 고쳐서 다시 써 볼까요?';
+        const fixes = [...g.content, ...g.form];
+        out.append(h('div', { class: 'fb ' + (g.pass ? 'good' : g.contentOk ? 'info' : 'bad') },
+          h('div', { class: g.pass ? 'ok' : 'ng' }, head),
+          fixes.length ? h('ul', null, ...fixes.map(x => h('li', null, x))) : null,
+          g.notes.length ? h('div', { class: 'small mute' }, '참고: ', g.notes.join(' ')) : null,
+          s3Open(q) ? reveal([h('div', { class: 'row' }, h('b', null, q.answer), playBtn(q.answer)), q.answerKo ? h('div', { class: 'small mute' }, q.answerKo) : null].filter(Boolean), null, '모범 답안 보기')
+            : h('div', { class: 'small mute' }, `고쳐서 통과하거나 ${left}번 더 도전하면 모범 답안을 볼 수 있어요.`),
+          g.pass ? null : h('div', { class: 'small mute' }, '이 문제는 [7. 복습]에 모아 두었어요. 고쳐서 통과하면 “다시 해서 맞음”으로 바뀌어요.')));
       }
     };
     let input;
@@ -1561,29 +1791,36 @@ function s3Questions(root, qs) {
       enKo(h('span', { class: 'en' }, q.q), q.ko, playBtn(q.q)),
       input,
       h('div', { class: 'row' }, h('button', { class: 'btn ink', type: 'button', onclick: async () => {
-        showAuto();
-        const ok = s3Auto(q); const s = State.get('comp', q.id, {});
+        const ok = s3Auto(q); let s = State.get('comp', q.id, {});
+        // 같은 답으로 [확인]을 또 누른 것은 도전 횟수에 넣지 않는다
+        if (ok != null && !(q.choices && q.choices.length)) {
+          const again = s.checked === s.text;
+          s = { ...s, checked: s.text, passed: s.passed || ok, tries: (s.tries || 0) + (ok || again ? 0 : 1) };
+          State.set('comp', q.id, s);
+        }
+        showAuto(true);
         if (ok === false) await addMistake({ sec: 3, type: 'comprehension', ref: q.id, wrong: q.choices ? q.choices[s.choice] : s.text, right: q.answer, note: q.q });
         if (ok) await markFixed('comprehension', q.id);
       } }, '확인')),
       out));
-    if (st.text || st.choice != null) showAuto();
+    // 전에 [확인]까지 누른 답만 결과를 다시 보여 준다 (쓰다 만 답은 채점하지 않는다)
+    if (st.choice != null || st.text && st.checked === st.text) showAuto();
   });
 }
 function s3Answers(root, qs) {
-  root.append(h('p', { class: 'mute' }, '내 답과 예시 정답·근거 문장을 비교해 보세요. 핵심 내용이 빠진 문제는 자동으로 [7. 복습]에 모여요.'));
+  root.append(h('p', { class: 'mute' }, '내 답과 예시 정답·근거 문장을 비교해 보세요. 예시 정답은 스스로 통과했거나 2번 도전한 문제부터 열려요. 틀린 문제는 자동으로 [7. 복습]에 모여요.'));
   qs.forEach((q, i) => {
     const st = State.get('comp', q.id, {});
-    const auto = s3Auto(q);
+    const auto = s3Auto(q), open = s3Open(q);
     const mine = q.choices && q.choices.length ? (st.choice != null ? q.choices[st.choice] : '') : st.text;
     root.append(h('div', { class: 'card stack' },
       h('div', { class: 'row' }, h('span', { class: 'qnum' }, i + 1), h('span', { class: 'qtype' }, QTYPE_KO[q.type] || q.type)),
       enKo(h('span', { class: 'en' }, q.q), q.ko),
       h('div', null, h('span', { class: 'mute small' }, '내 답  '), mine ? h('span', null, mine) : h('span', { class: 'mute' }, '(아직 안 썼어요)'),
         auto == null ? null : h('span', { class: auto ? 'ok' : 'ng', style: `margin-left:8px;color:var(--${auto ? 'leaf' : 'berry'})` }, auto ? '자동: 통과' : '자동: 보완 필요')),
-      h('div', null, h('span', { class: 'mute small' }, '예시 정답  '), enKo(h('b', null, q.choices ? `${String.fromCharCode(9312 + (q.correct || 0))} ${q.answer}` : q.answer), q.answerKo, playBtn(q.answer))),
-      q.evidence ? h('div', { class: 'evidence' }, h('div', { class: 'mute small' }, `근거 문장${q.evidencePage || q.page ? ` (p.${q.evidencePage || q.page})` : ''}`), h('div', { class: 'en' }, q.evidence)) : null,
-      q.explain ? h('div', { class: 'small' }, '💡 ', q.explain) : null));
+      !open ? h('div', { class: 'fb info' }, '🔒 아직 잠겨 있어요. [문제 풀기]에서 답을 쓰고 [확인]을 눌러 보세요.') : h('div', null, h('span', { class: 'mute small' }, '예시 정답  '), enKo(h('b', null, q.choices ? `${String.fromCharCode(9312 + (q.correct || 0))} ${q.answer}` : q.answer), q.answerKo, playBtn(q.answer))),
+      open && q.evidence ? h('div', { class: 'evidence' }, h('div', { class: 'mute small' }, `근거 문장${q.evidencePage || q.page ? ` (p.${q.evidencePage || q.page})` : ''}`), h('div', { class: 'en' }, q.evidence)) : null,
+      open && q.explain ? h('div', { class: 'small' }, '💡 ', q.explain) : null));
   });
 }
 
@@ -1915,7 +2152,9 @@ async function s7Report(root) {
     root.append(h('div', { class: 'card mistake-group' }, head,
       ...list.map(m => h('div', { class: 'mistake' },
         h('div', null, h('span', { class: 'mute small' }, '내 답  '), h('span', { class: 'w' }, m.wrong), m.fixed ? h('span', { class: 'small', style: 'color:var(--leaf);margin-left:6px' }, '✓ 다시 해서 맞음') : null),
-        h('div', null, reveal([h('span', { class: 'r' }, m.right), ' ', playBtn(m.right)])),
+        m.type === 'comprehension' && !m.fixed && (q => q && !s3Open(q))((BOOK.comprehension || []).find(q => q.id === m.ref))
+          ? h('div', { class: 'small mute' }, '바른 답은 [3. 내용 이해]에서 한 번 더 도전하면 볼 수 있어요.')
+          : h('div', null, reveal([h('span', { class: 'r' }, m.right), ' ', playBtn(m.right)])),
         m.note ? h('div', { class: 'note' }, m.note) : null))));
   }
 }
@@ -2063,6 +2302,6 @@ async function boot() {
   gate(enc);
 }
 // 시험용으로 바깥에서 쓸 수 있게 일부를 꺼내 둔다
-window.ORT = { Voice, TTS, voiceCheck, sttPrompt, words, align, analyzeCompose, grammarCheck, keywordCheck, parseChunked, analyzeFluency, fluencyMarkup, fluencyFeedback, fluencyPass, linkingPoints, pitchOf, sentenceKind, ukus, stem };
+window.ORT = { Voice, TTS, voiceCheck, sttPrompt, words, align, analyzeCompose, grammarCheck, keywordCheck, gradeAnswer, parseChunked, analyzeFluency, fluencyMarkup, fluencyFeedback, fluencyPass, linkingPoints, pitchOf, sentenceKind, ukus, stem };
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 })();
