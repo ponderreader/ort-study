@@ -1616,6 +1616,35 @@ const presBase = w => { // 현재형 일반동사면 원형을 돌려준다 (put
   const b = /s$/.test(w) ? toBase3(w) : null, c = /es$/.test(w) ? w.slice(0, -1) : null;
   return b && (BASE_VERBS.has(b) || PAST_OF[b]) ? b : c && (BASE_VERBS.has(c) || PAST_OF[c]) ? c : null;
 };
+// 전치사: ① 물건의 한 부분 + for → of (the seat for the bike) ② 모범 답안·원문과 같은 명사 앞에 뜻이 다른 전치사 (on the box ↔ in the box)
+const PART_NOUN = new Set(['seat', 'saddle', 'top', 'bottom', 'back', 'front', 'side', 'middle', 'end', 'edge', 'corner', 'inside', 'outside', 'wheel', 'wheels', 'roof', 'handle', 'handlebars', 'pedal', 'pedals', 'colour', 'color', 'name', 'part', 'piece', 'leg', 'legs', 'head', 'tail']);
+const PLACE_PREP = { in: 'in', inside: 'in', on: 'on', at: 'at', under: 'under', below: 'under', behind: 'behind', of: 'of', for: 'for', with: 'with' };
+// 토큰에서 [전치사, 명사, 전치사 위치] 짝을 뽑는다: on the big seat → [on, seat]
+function prepPairs(toks) {
+  const out = [];
+  toks.forEach((p, i) => {
+    if (!PLACE_PREP[p] || !(DET.has(toks[i + 1]) || /'s$/.test(toks[i + 1] || ''))) return;
+    let j = i + 2; while (toks[j + 1] && !PREP.has(toks[j + 1]) && !['inside', 'below', 'next', 'yesterday', 'today', 'again', 'too', 'there', 'then'].includes(toks[j + 1]) && !CLAUSE_JOIN.has(toks[j + 1]) && !isPastTok(toks[j + 1]) && !BE_PAST[toks[j + 1]]) j++;
+    if (toks[j]) out.push([p, toks[j], i]);
+  });
+  return out;
+}
+function prepIssues(q, toks) {
+  const out = [], pairs = prepPairs(toks);
+  const known = [q.answer, q.evidence, q.q, ...allSentences().map(s => s.text)].flatMap(s => prepPairs(gtokens(s || '')));
+  const model = prepPairs(gtokens(q.answer));
+  for (const [p, n, i] of pairs) {
+    const phrase = toks.slice(i + 1, toks.indexOf(n, i + 1) + 1).join(' '), before = toks[i - 1];
+    if (p === 'for' && PART_NOUN.has(before) && DET.has(toks[i - 2]) && !['a', 'an'].includes(toks[i + 1])) { out.push(`전치사: ‘~의’라는 뜻일 때는 for가 아니라 of를 써요. (${before} for ${phrase} → ${before} of ${phrase})`); continue; }
+    // 이유를 묻는 문제는 다른 장면을 말할 수 있고, bed·team은 in/on을 둘 다 쓴다
+    const m = model.find(x => x[1] === n); if (!m || ['cause', 'inference'].includes(q.type) || ['bed', 'team'].includes(n) || ['on', 'in', 'at'].includes(p) && before === 'top') continue;
+    const same = x => PLACE_PREP[x] === PLACE_PREP[p] || PLACE_PREP[x] === 'at' && PLACE_PREP[p] === 'in' && !['beach', 'seaside', 'fair', 'window'].includes(n) || PLACE_PREP[x] === 'in' && p === 'at';
+    if (['of', 'with', 'for'].includes(m[0]) || p === 'with' || known.some(x => x[1] === n && same(x[0]))) continue;
+    // Where 문제는 전치사가 곧 답이라 바른 말을 바로 알려 주지 않는다
+    out.push(/^where\b/i.test(q.q) ? { where: `어디인지 나타내는 말(${p})이 맞나요? 책${q.page ? ` p.${q.page}` : ''} 그림을 다시 보고 고쳐 보세요.` } : `전치사: 알맞은 말로 바꿔요. (${p} ${phrase} → ${m[0]} ${phrase})`);
+  }
+  return out;
+}
 // 서술형 답 하나를 채점한다 → { pass, formOk, contentOk, form: [고칠 점], content: [고칠 점], notes: [참고] }
 function gradeAnswer(q, text) {
   const raw = clean(text).replace(/\s+/g, ' ').trim(), form = [], content = [], notes = [];
@@ -1687,6 +1716,7 @@ function gradeAnswer(q, text) {
     });
     const g = []; checkTokens(t.filter((w, i) => !(['a', 'an', 'the'].includes(w) && w === t[i + 1])), g);
     g.filter(x => !(past && x.agree && !['was', 'were'].includes(x.form))).forEach(x => add(form, `문법: ${x.msg}`));
+    prepIssues(q, t).forEach(x => (x.where ? add(content, x.where) : add(form, x)));
     // 주어와 동사
     const v0 = vIdx.find(i => i > 0 && t.slice(0, i).some(w => !PREP.has(w) && !CLAUSE_JOIN.has(w) && !['very', 'not'].includes(w)) || i === 0 && false);
     if (vIdx.length) hasVerb = true;
