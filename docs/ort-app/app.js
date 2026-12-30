@@ -1568,6 +1568,8 @@ const TYPO = { didnt: "didn't", dont: "don't", doesnt: "doesn't", cant: "can't",
 const LINK_WORDS = ['the', 'his', 'her', 'was', 'were', 'because', 'they', 'their', 'with', 'there', 'said', 'went', 'into', 'under', 'and'];
 const SAY = new Set(['said', 'shouted', 'asked', 'told', 'called', 'cried', 'yelled', 'answered', 'say', 'says']);
 const BE_PAST = { is: 'was', am: 'was', are: 'were' };
+// -ed로 끝나지만 동사가 아닌 기분 낱말: 앞에 was/were가 있어야 한다 (Kipper bored. → Kipper was bored.)
+const FEEL_ED = new Set(['bored', 'tired', 'scared', 'frightened', 'excited', 'worried', 'surprised']);
 const PREP = new Set(['on', 'in', 'at', 'to', 'into', 'onto', 'under', 'over', 'with', 'behind', 'beside', 'near', 'by', 'from', 'off', 'up', 'down', 'around', 'after', 'of', 'through', 'like', 'as', 'about', 'for']);
 const NOUN_BEFORE = new Set([...DET, ...DET_PL, 'some', 'any', 'no', 'big', 'little', 'red']);
 const BE_OK = new Set(['open', 'clean', 'close', 'like', 'hit', 'put', 'hurt', 'cook', 'work', 'shut', 'cross', 'drink', 'dress', 'lost', 'set', 'let', 'read', 'cut', 'sleep', 'back', 'dry', 'cool', 'warm', 'last']);
@@ -1711,6 +1713,9 @@ function gradeAnswer(q, text) {
       }
       if (w === 'there' && t[i + 1] === 'were' && !t.slice(i + 2, i + 7).some(x => isPluralNoun(x) || DET_PL.has(x) && x !== 'some' || ['lot', 'lots', 'no'].includes(x))) add(form, '문법: 하나이거나 셀 수 없는 것에는 There was를 써요.');
       if (['their', "they're"].includes(w) && ['was', 'were'].includes(t[i + 1])) add(form, `철자: ‘${w}’ → ‘there’ (there was = ~이 있었다)`);
+      if (FEEL_ED.has(w) && i > 0 && !NOUN_BEFORE.has(pv) && !PREP.has(pv) && !t.slice(0, i).some(x => isPastTok(x) && !FEEL_ED.has(x) || AUX.has(x)) && (!t[i + 1] || PREP.has(t[i + 1]) || CLAUSE_JOIN.has(t[i + 1]) || t[i + 1] === 'and')) {
+        const be = ['they', 'we', 'you'].includes(pv) || isPluralNoun(pv) || t.slice(0, i).includes('and') ? 'were' : 'was'; add(form, `문법: ‘${w}’ 앞에 ${be}를 넣어요. (${pv} ${w} → ${pv} ${be} ${w})`);
+      }
       if (['a', 'an', 'the'].includes(w) && w === t[i + 1]) add(form, `문법: ‘${w}’가 두 번 들어갔어요.`);
       if (['a', 'an', 'the'].includes(w) && PURE_PAST.has(t[i + 1]) && !['saw'].includes(t[i + 1])) add(form, `문법: ‘${w}’ 뒤에는 이름을 나타내는 말(명사)이 와야 해요.`);
     });
